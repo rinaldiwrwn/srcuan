@@ -3,7 +3,7 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const S = x => Math.round(Date.parse(x) / 1000), jalur = u => u?.match(/images\.auctions\.yahoo\.co\.jp\/image\/([^?]+)/)?.[1];
 // null bila halamannya sudah tidak ada; "jual" berarti sudah ditutup atau terjual
 export async function rinci(s, id) {
-  const r = await fetch((s === "y" ? "https://auctions.yahoo.co.jp/jp/auction/" : "https://paypayfleamarket.yahoo.co.jp/item/") + id, { headers: { "Accept-Language": "ja", "User-Agent": UA } });
+  const r = await fetch((s === "y" ? "https://auctions.yahoo.co.jp/jp/auction/" : "https://paypayfleamarket.yahoo.co.jp/item/") + id, { headers: { "Accept-Language": "ja", "User-Agent": UA }, signal: AbortSignal.timeout(10000) });
   const hilang = r.status === 404 || r.status === 410; // lelang yang sudah tutup bisa menjawab 404 tapi datanya masih lengkap
   if (!r.ok && !hilang) throw Error(`${s} HTTP ${r.status}`);
   const m = (await r.text()).match(/__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);

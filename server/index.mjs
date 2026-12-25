@@ -54,7 +54,7 @@ async function periksa(env) { // dari mana tugas otomatis berjalan, dan apakah Y
 const jam = e => new Date(e * 1000).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
 const alamat = o => o.s === "y" ? "https://auctions.yahoo.co.jp/jp/auction/" + o.id : o.s === "p" ? "https://paypayfleamarket.yahoo.co.jp/item/" + o.id : "https://jp.mercari.com/item/" + o.id;
 async function kirim(env, isi) {
-  const r = await fetch("https://ntfy.sh/", { method: "POST", headers: { "Content-Type": "application/json", ...(env.NTFY_TOKEN ? { Authorization: "Bearer " + env.NTFY_TOKEN } : {}) }, body: JSON.stringify({ topic: await topik(env), ...isi }) });
+  const r = await fetch("https://ntfy.sh/", { method: "POST", headers: { "Content-Type": "application/json", ...(env.NTFY_TOKEN ? { Authorization: "Bearer " + env.NTFY_TOKEN } : {}) }, body: JSON.stringify({ topic: await topik(env), ...isi }), signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw Error("ntfy HTTP " + r.status);
 }
 const perbarui = (env, o) => env.DB.prepare("UPDATE lot SET nt=CASE WHEN ?2>e+3600 THEN 0 ELSE nt END, e=?2, a=?3, j=?4, ck=?5, data=?6 WHERE id=?1").bind(o.id, o.e || 0, o.a ? 1 : 0, o.j || 0, detik(), JSON.stringify(o)).run();
@@ -72,7 +72,8 @@ export async function tiapMenit(env, now = detik()) {
     try {
       await kirim(env, { title: `Tutup ${Math.ceil((o.e - now) / 60)} menit lagi (${jam(o.e)} WIB)`, message: `${o.i || o.t || o.id}\n¥${Number(o.p || 0).toLocaleString("id-ID")}, ${o.n || 0} bid${baru ? "" : " (harga terakhir tercatat)"}`, click: alamat(o), tags: ["hourglass_flowing_sand"], priority: 4 });
       await env.DB.prepare("UPDATE lot SET nt=1 WHERE id=?").bind(r.id).run();
-    } catch (x) { console.error(r.id, x.message); } // belum ditandai, jadi dicoba lagi menit berikutnya
+      await catat(env, "notif", `${jam(detik())} terkirim, ${Math.round((o.e - detik()) / 60 * 10) / 10} menit sebelum tutup, harga ${baru ? "langsung" : "tercatat"}`);
+    } catch (x) { console.error(r.id, x.message); await catat(env, "salah", `${jam(detik())} ${x.message}`); } // belum ditandai, jadi dicoba lagi menit berikutnya
   }
   if (now % 600 < 60) { // tiap 10 menit: catat harga akhir, dan temukan lelang yang dipasang ulang dengan nomor yang sama
     const t = await env.DB.prepare("SELECT id,s FROM lot WHERE s='y' AND a=1 AND e<?1 AND e>?1-?2 AND ck<?1-21600 ORDER BY ck LIMIT 5").bind(now, 3 * HARI).all();
