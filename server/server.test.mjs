@@ -11,9 +11,9 @@ globalThis.fetch = async (u, o) => {
   const i = halaman[String(u).split("/").at(-1)]; if (!i) return new Response("", { status: 404 });
   return new Response(`<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { initialState: { item: { detail: { item: i } } } } } })}</script>`);
 };
-const yahoo = (id, x) => halaman[id] = { title: "SEIKO 腕時計 5本セット", price: 1000, taxinPrice: 1100, bids: 3, endTime: iso(now + 600), startTime: iso(now - 9e4), status: "open", img: [{ image: "https://auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/a/b.jpg" }], ...x };
+const yahoo = (id, x) => halaman[id] = { title: "SEIKO 腕時計 5本セット", price: 1000, taxinPrice: 1100, bids: 3, endTime: iso(now + 500), startTime: iso(now - 9e4), status: "open", img: [{ image: "https://auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/a/b.jpg" }], ...x };
 const minta = async (m, p, body, kode = env.KODE) => { const r = await server.fetch(new Request("https://x.dev" + p, { method: m, headers: { Authorization: "Bearer " + encodeURIComponent(kode), Origin: "https://rinaldiwrwn.github.io" }, body: body && JSON.stringify(body) }), env); return [r.status, await r.json(), r.headers]; };
-const L = (id, x) => ({ s: "y", id, t: "jam", i: "jam", a: 1, e: now + 600, p: 5, n: 0, m: ["s"], ...x });
+const L = (id, x) => ({ s: "y", id, t: "jam", i: "jam", a: 1, e: now + 500, p: 5, n: 0, m: ["s"], ...x });
 const baris = id => sql.prepare("SELECT * FROM lot WHERE id=?").get(id);
 
 test("kode wajib benar", async () => { assert.equal((await minta("GET", "/lot?s=y&id=y12345", null, "salah"))[0], 401); });
@@ -25,14 +25,14 @@ test("lot diambil lengkap; id aneh ditolak", async () => {
 test("favorit dan simpanan: gabung tidak menghapus, hapus menghapus, data tipis tidak menimpa", async () => {
   await minta("POST", "/koleksi", { ubah: [{ id: "y12345", fav: 1, sim: 1, data: L("y12345") }] });
   await minta("POST", "/koleksi", { ubah: [{ id: "y12345", fav: 1, sim: 0, gabung: 1, data: { s: "y", id: "y12345" } }] });
-  assert.deepEqual([baris("y12345").sim, baris("y12345").e, JSON.parse(baris("y12345").data).t], [1, now + 600, "jam"]);
+  assert.deepEqual([baris("y12345").sim, baris("y12345").e, JSON.parse(baris("y12345").data).t], [1, now + 500, "jam"]);
   const r = await minta("POST", "/koleksi", { ubah: [{ id: "y12345", fav: 0, sim: 0, data: L("y12345") }] }); assert.deepEqual(r[1].items, []);
 });
 test("notifikasi sekali saja, dengan harga terbaru; gagal dicoba lagi", async () => {
-  await minta("POST", "/koleksi", { ubah: [{ id: "y12345", fav: 1, data: L("y12345") }, { id: "y20000", fav: 1, data: L("y20000", { e: now + 5000 }) }, { id: "y30000", sim: 1, data: L("y30000") }] });
+  await minta("POST", "/koleksi", { ubah: [{ id: "y12345", fav: 1, data: L("y12345") }, { id: "y20000", fav: 1, data: L("y20000", { e: now + 5000 }) }, { id: "y21000", fav: 1, data: L("y21000", { e: now + 700 }) }, { id: "y30000", sim: 1, data: L("y30000") }] });
   ntfyStatus = 429; await tiapMenit(env); assert.equal(baris("y12345").nt, 0);
   ntfyStatus = 200; await tiapMenit(env); await tiapMenit(env);
-  assert.equal(ntfy.length, 1); assert.match(ntfy[0].message, /1\.100, 3 bid/); assert.match(ntfy[0].title, /10 menit/);
+  assert.equal(ntfy.length, 1); assert.match(ntfy[0].message, /1\.100, 3 bid/); assert.match(ntfy[0].title, /9 menit/);
 });
 test("lelang yang mundur atau sudah ditutup tidak dinotifikasi", async () => {
   ntfy = []; yahoo("y40000", { endTime: iso(now + 5000) }); yahoo("y50000", { status: "closed" });

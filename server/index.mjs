@@ -1,11 +1,11 @@
-// Server srcuan: harga langsung, foto lengkap, favorit dan simpanan antarperangkat, serta notifikasi 15 menit sebelum tutup.
+// Server srcuan: harga langsung, foto lengkap, favorit dan simpanan antarperangkat, serta notifikasi 10 menit sebelum tutup.
 import { rinci } from "../data/rinci.mjs";
 import { terjemah } from "../data/terjemah.mjs";
-import { borongan, jumlah } from "../data/judul.mjs";
+import { borongan, jumlah, pembacaMerek } from "../data/judul.mjs";
 import merek from "../data/merek.json" with { type: "json" };
 
-const ASAL = ["https://rinaldiwrwn.github.io"], HARI = 86400, detik = () => Math.floor(Date.now() / 1000);
-const pola = Object.entries(merek).map(([k, m]) => [k, new RegExp(m.cocok, "i")]);
+const ASAL = ["https://rinaldiwrwn.github.io"], HARI = 86400, JEDA = 600, detik = () => Math.floor(Date.now() / 1000);
+const kenali = pembacaMerek(merek);
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""), teks = new TextEncoder();
 const kunci = async (kode, isi) => hex(await crypto.subtle.sign("HMAC", await crypto.subtle.importKey("raw", teks.encode(kode), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), teks.encode(isi)));
 const topik = async env => "jam-" + (await kunci(env.KODE, "topik ntfy")).slice(0, 24);
@@ -18,8 +18,8 @@ const db = env => siap ??= env.DB.prepare("CREATE TABLE IF NOT EXISTS lot (id TE
 export async function lengkap(s, id) {
   const o = await rinci(s, id);
   if (!o) return null;
-  const { jual, ...x } = o, now = detik(), t = x.t.normalize("NFKC");
-  x.m = pola.filter(([, r]) => r.test(t)).map(([k]) => k); x.i = terjemah(x.t); x.b = borongan(x.t) ? 1 : 0; x.c = now;
+  const { jual, ...x } = o, now = detik();
+  x.b = borongan(x.t) ? 1 : 0; x.m = kenali(x.t, x.b); x.i = terjemah(x.t); x.c = now;
   if (x.b) x.q = jumlah(x.t) ?? undefined;
   if (jual) { if (x.a) x.z = 1; else x.j = now; }
   return x;
@@ -56,10 +56,10 @@ const segarkan = async (env, r) => { // null bila gagal, supaya data tercatat te
 
 export async function tiapMenit(env, now = detik()) {
   await db(env);
-  const { results } = await env.DB.prepare("SELECT id,s,data FROM lot WHERE fav=1 AND a=1 AND nt=0 AND e>?1 AND e<=?1+900 ORDER BY e LIMIT 8").bind(now).all();
+  const { results } = await env.DB.prepare("SELECT id,s,data FROM lot WHERE fav=1 AND a=1 AND nt=0 AND e>?1 AND e<=?2 ORDER BY e LIMIT 8").bind(now, now + JEDA).all();
   for (const r of results) {
     const baru = r.s === "y" ? await segarkan(env, r) : null, o = baru || JSON.parse(r.data);
-    if (o.z || o.e <= now || o.e > now + 900) continue; // ditutup lebih awal, atau waktunya mundur
+    if (o.z || o.e <= now || o.e > now + JEDA) continue; // ditutup lebih awal, atau waktunya mundur
     try {
       await kirim(env, { title: `Tutup ${Math.ceil((o.e - now) / 60)} menit lagi (${jam(o.e)} WIB)`, message: `${o.i || o.t || o.id}\n¥${Number(o.p || 0).toLocaleString("id-ID")}, ${o.n || 0} bid${baru ? "" : " (harga terakhir tercatat)"}`, click: alamat(o), tags: ["hourglass_flowing_sand"], priority: 4 });
       await env.DB.prepare("UPDATE lot SET nt=1 WHERE id=?").bind(r.id).run();
@@ -89,7 +89,7 @@ async function jawab(req, env) {
     if (!Array.isArray(ubah) || ubah.length > 100) return [400, { pesan: "Terlalu banyak perubahan." }];
     return [200, { items: await koleksi(env, ubah), topik: await topik(env) }];
   }
-  if (jalur === "POST /tes") { await kirim(env, { title: "Notifikasi tersambung", message: "Favorit yang mau tutup akan muncul di sini, 15 menit sebelumnya.", tags: ["white_check_mark"] }); return [200, { ok: 1 }]; }
+  if (jalur === "POST /tes") { await kirim(env, { title: "Notifikasi tersambung", message: "Favorit yang mau tutup akan muncul di sini, 10 menit sebelumnya.", tags: ["white_check_mark"] }); return [200, { ok: 1 }]; }
   return [404, { pesan: "Tidak ada." }];
 }
 

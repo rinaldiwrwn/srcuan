@@ -26,3 +26,10 @@ test("suku cadang dibuang, lot jam utuh untuk diambil part-nya tetap", () => {
   assert.ok(!sukuCadang("腕時計 まとめ売り 27本 セット SEIKO 他 パーツ取り")); assert.ok(!sukuCadang("【1円〜】ジャンク腕時計16点まとめ セイコー 部品取り"));
   assert.ok(borongan("SEIKO 腕時計 5本セット")); assert.ok(!borongan("SEIKO 腕時計"));
 });
+import { pembacaMerek } from "./judul.mjs"; import { readFileSync } from "node:fs";
+test("merek dikenali tanpa tercampur", () => {
+  const k = pembacaMerek(JSON.parse(readFileSync(new URL("merek.json", import.meta.url))));
+  const uji = [["TAG HEUER プロフェッショナル", 0, []], ["TAG HEUER 他 まとめ", 1, ["heuer"]], ["HEUER カレラ 手巻き", 0, ["heuer"]], ["OMEGA GENEVE 手巻き", 0, []], ["GENEVE 17石 手巻き", 0, ["geneve"]], ["FAVRE-LEUBA GENEVE", 0, ["f"]],
+    ["ユニバーサル ジュネーブ ポールルーター", 0, ["universal"]], ["オメガ シーマスター", 0, []], ["CYMA シーマ 手巻き", 0, ["cyma"]], ["ETERNAL 腕時計", 0, []], ["SEIKO LE VENT ルヴァン", 0, ["s", "levent"]], ["ORIS オリス ポインターデイト", 0, ["oris"]], ["CORUM モンセルヴァン", 0, ["corum"]], ["mondiale GINZA", 0, []]];
+  for (const [t, b, m] of uji) assert.deepEqual(k(t, b).sort(), m.sort(), t);
+});

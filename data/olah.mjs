@@ -1,6 +1,6 @@
 // Mengubah hasil pencarian mentah menjadi listing ringkas, lalu menggabungkannya dengan data sebelumnya.
 import { terjemah } from "./terjemah.mjs";
-import { borongan, jumlah } from "./judul.mjs";
+import { borongan, jumlah, pembacaMerek } from "./judul.mjs";
 const N = s => s.normalize("NFKC"), S = x => Math.round(Date.parse(x) / 1000), HARI = 86400;
 const JAM_Y = new Set([23260, 23264, 23268, 23272]), JAM_M = new Set(["414", "415", "419", "265", "266", "270", "1482", "1483", "1484", "1731", "1732", "1733"]);
 const BUANG = /ベルトのみ|文字盤のみ|空箱|箱のみ|ケースのみ|ムーブメントのみ|部品のみ|裏蓋のみ|カタログ|置時計|掛時計|掛け時計|目覚|置き時計|懐中時計のみ|ストップウォッチ|工具|取扱説明書|パッキン|風防のみ|替えベルト|バネ棒|WATCH PARTS|純正部品|コマのみ|風防.*(枚|まとめ)|懐中時計.*パーツ|リューズのみ|針のみ|調整用部品|予備コマ|調整コマ|余りコマ用|エンドピース|修理交換用|修理部品|修理用|巻真|揺動レバー|純正 ?コマ|値札|ディスプレイスタンド/i;
@@ -18,11 +18,11 @@ const jalurFoto = u => u?.match(/images\.auctions\.yahoo\.co\.jp\/image\/([^?]+)
 // s sumber, id, t judul, i judul Indonesia, m merek, p harga, a lelang, n bid, bn beli langsung, o harga lama,
 // k ongkir (0 gratis, >0 yen, -1 belum dicantumkan, -2 ditanggung pembeli), e tutup, l dipasang, b borongan, q jumlah, f foto
 export function ringkas(mentah, merek, now) {
-  const pola = Object.entries(merek).map(([k, m]) => [k, new RegExp(m.cocok, "i")]), hasil = new Map();
+  const kenali = pembacaMerek(merek), hasil = new Map();
   const tambah = o => {
-    const m = pola.filter(([, r]) => r.test(N(o.t))).map(([k]) => k);
+    const b = borongan(o.t), m = kenali(o.t, b);
     if (!m.length || sukuCadang(o.t)) return;
-    o.m = m; o.i = terjemah(o.t); o.b = borongan(o.t) ? 1 : 0;
+    o.m = m; o.i = terjemah(o.t); o.b = b ? 1 : 0;
     if (o.b) o.q = jumlah(o.t);
     for (const k in o) if (o[k] === undefined || o[k] === null) delete o[k];
     hasil.set(o.id, o);

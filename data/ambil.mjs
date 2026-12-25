@@ -12,7 +12,9 @@ async function dataLama() {
   return r.status === 404 ? [] : (await r.json()).items;
 }
 const mentah = { y: [], m: [], p: [] }, gagal = new Set();
-const tugas = k => Object.values(merek).flatMap(m => m[k]);
+// merek yang hanya punya "kata" memakai pencarian baku: sampai habis, dengan batas halaman per kata
+const BAKU = { yahoo: q => [q, { s1: "end", o1: "a" }, 5], mercari: q => [q, 4], paypay: q => [q, 3] };
+const tugas = k => Object.values(merek).flatMap(m => m[k] || m.kata.map(BAKU[k]));
 async function sumber(k, f) { try { await f(); } catch (e) { gagal.add(k); console.log(`::warning::${k} gagal: ${e.message}`); } }
 const lama = await dataLama();
 await Promise.all([
@@ -28,4 +30,5 @@ await Promise.all(["y", "m", "p"].filter(s => !gagal.has(s)).map(async s => {
   for (const o of perluDicek(items, now, s, CEK)) { try { catat(o, await satu(o), now); cek[s] = (cek[s] || 0) + 1; } catch (e) { if (++salah === 3) { console.log(`::warning::cek ${s} berhenti: ${e.message}`); break; } } await W(600); }
 }));
 writeFileSync(di("../situs/data.json"), JSON.stringify({ at: now, merek: Object.fromEntries(Object.entries(merek).map(([k, m]) => [k, m.nama])), items }));
+console.log(Object.entries(merek).map(([k, m]) => `${m.nama} ${items.filter(o => o.m.includes(k)).length}`).join(", "));
 console.log(`baru ${baru.size}, lama ${lama.length}, total ${items.length}; dicek ${JSON.stringify(cek)}; sudah tutup ${items.filter(o => o.a && o.e < now).length}, terjual ${items.filter(o => o.j).length}`);
