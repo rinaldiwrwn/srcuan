@@ -154,13 +154,13 @@ dl div:last-child:nth-child(odd){grid-column:1/-1}
     <div class="jdl" id="hasil"><h2 id="ket" aria-live="polite"></h2><select id="urut" aria-label="Urutan"><option value="dekat">Tutup duluan</option><option value="baru">Baru dipasang</option><option value="murah">Termurah</option><option value="mahal">Termahal</option><option value="bid">Bid terbanyak</option><option value="diskon">Turun harga</option></select></div><p id="ket2" class="kecil" style="margin-bottom:10px"></p><div class="kisi" id="daftar"></div><button id="lagi" type="button" hidden>Tampilkan lagi</button>
     <details><summary>Tentang data ini</summary><ul>
       <li>Data diperbarui otomatis, targetnya tiap 30 menit. Jamnya tertulis di bawah judul halaman.</li>
-      <li>Menjelang lelang tutup, harga bisa berubah cepat. Cek halaman aslinya sebelum bid.</li>
+      <li>Menjelang auction tutup, harga bisa berubah cepat. Cek halaman aslinya sebelum bid.</li>
       <li>Listing diambil dari hasil pencarian yang judulnya memuat nama merek. Untuk Seiko hanya sebagian, karena jumlahnya sangat banyak. Heuer satuan tidak termasuk TAG Heuer; borongan termasuk.</li>
-      <li>Hari pada lelang adalah hari tutup, pada Buy Now adalah hari dipasang. Semua waktu WIB.</li>
+      <li>Hari pada auction adalah hari tutup, pada Buy Now adalah hari dipasang. Semua waktu WIB.</li>
       <li>Ongkir adalah kirim di dalam Jepang dan bisa berbeda menurut tujuan.</li>
       <li>Harga coret adalah harga pemasangan sebelumnya di Yahoo.</li>
       <li>Suku cadang dan aksesori disembunyikan. Lot jam utuh yang dijual untuk diambil part-nya tetap tampil.</li>
-      <li>Lelang dihapus 5 hari setelah tutup. Buy Now dihapus 5 hari setelah terjual atau terakhir terlihat. Favorit bertahan 30 hari setelah tutup, dan Tersimpan tidak dihapus.</li>
+      <li>Auction dihapus 5 hari setelah tutup. Buy Now dihapus 5 hari setelah terjual atau terakhir terlihat. Favorit bertahan 30 hari setelah tutup, dan Tersimpan tidak dihapus.</li>
       <li>Judul Indonesia dibuat dari kamus istilah jam, jadi sebagian kata masih Jepang atau kaku.</li>
       <li>Favorit dan Tersimpan sama di semua perangkat yang disambungkan lewat menu Favorit. Tanpa itu, isinya hanya ada di browser yang kamu pakai.</li></ul></details>
   </section>
@@ -187,7 +187,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`), rb=n=
 const TZ={timeZone:"Asia/Jakarta"}, tgl=t=>Number.isFinite(+t)?new Date(+t+252e5).toISOString().slice(0,10):"";
 const waktu=t=>new Date(t).toLocaleString("id-ID",{...TZ,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 const SRC={y:"Yahoo! Auctions",m:"Mercari",p:"PayPay"}, MEREK={};
-const ISI={"":"Semua isi",b:"Borongan",s:"Satuan"}, JUAL={"":"Semua",a:"Lelang",t:"Buy Now"};
+const ISI={"":"Semua isi",b:"Borongan",s:"Satuan"}, JUAL={"":"Semua",a:"Auction",t:"Buy Now"};
 const AWAL={merek:[],isi:"",status:"",src:["y","m","p"],jual:"",bhs:"i",hari:"",urut:"dekat",cari:""}, KEY="sourcing-jam-3", KF="sourcing-seiko-fav", KL="sourcing-jam-luar", KR="sourcing-jam-riwayat", KS="sourcing-jam-simpan", KD="sourcing-jam-favdata", KH="sourcing-jam-server", KQ="sourcing-jam-antre", SERVER="https://srcuan.rinaldiwrwn.workers.dev";
 const baca=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, tulis=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let st={...AWAL,...baca(KEY,{})}, fav=baca(KF,[]), luar=baca(KL,{}), riwayat=baca(KR,[]), simpan=baca(KS,{}), favD=baca(KD,{}), hub=baca(KH,null), antrean=baca(KQ,{}), sub="cari", data=[], peta=new Map(), batas=40, layar="cari", wajah={}, fokus=null, masuk=false;
@@ -228,7 +228,7 @@ function cari(){
  $("urut").value=st.urut;$("nf").hidden=st.src.length===3;$("nf").textContent=st.src.length;$("saring").setAttribute("aria-label",`Semua filter, ${st.src.length} dari 3 sumber dipilih`);bahasa();
  const bersih=x=>x.selectedOptions[0]?.textContent.replace(/ \([\d.]+\)$/,"")||"";$("bar2").textContent=[st.merek.map(k=>MEREK[k]).join(", ")||"Semua merek",st.isi?ISI[st.isi]:"",st.jual?JUAL[st.jual]:"",st.status&&!lewat(st.hari)?"Sudah tutup":"",st.hari?bersih($("hari")):"",st.src.length<3?st.src.map(k=>SRC[k]).join(", "):"",st.cari?`"${st.cari}"`:"",bersih($("urut"))].filter(Boolean).join(" · ");
  const hasil=inti.filter(o=>Object.values(F).every(f=>f(o))).sort(tutup&&st.urut==="dekat"?(a,b)=>(b.j||b.e)-(a.j||a.e):URUT[st.urut]||URUT.dekat);
- $("ket").textContent=$("bar1").textContent=rb(hasil.length)+" listing";$("ket2").textContent=!hasil.length?"Tidak ada yang cocok. Coba hari, merek, atau isi yang lain.":lewat(st.hari)?"Lelang yang tutup dan Buy Now yang terjual di hari itu. Data dihapus setelah 5 hari.":st.hari?"Lelang menurut hari tutup, Buy Now menurut hari dipasang.":"";$("ket2").hidden=!$("ket2").textContent;
+ $("ket").textContent=$("bar1").textContent=rb(hasil.length)+" listing";$("ket2").textContent=!hasil.length?"Tidak ada yang cocok. Coba hari, merek, atau isi yang lain.":lewat(st.hari)?"Auction yang tutup dan Buy Now yang terjual di hari itu. Data dihapus setelah 5 hari.":st.hari?"Auction menurut hari tutup, Buy Now menurut hari dipasang.":"";$("ket2").hidden=!$("ket2").textContent;
  $("daftar").innerHTML=hasil.slice(0,batas).map(kartu).join("");
  $("lagi").hidden=hasil.length<=batas;$("pakai").textContent=`Tampilkan ${rb(hasil.length)} listing`;tulis(KEY,st);
 }
@@ -262,7 +262,7 @@ async function langsung(o,tekan){
  try{const b=await ambil(o);if(!di())return;$("hid").innerHTML=isiHarga(b.o);if(b.foto.length>1&&!$("rel")){$("gal").innerHTML=galeri(b.o,b.foto);pasangGaleri(b.foto.length)}if(tekan)pesan("Harga sudah yang terbaru.")}
  catch(e){if(di()&&tekan)pesan(e.message)}}
 function lembarHub(t=""){$("hubj").textContent=hub?"Tersambung ke server":"Sambungkan HP dan laptop";
- $("hubi").innerHTML=hub?`<div class="isi"><p class="kecil">Favorit dan Tersimpan sama di semua perangkat yang memakai kode yang sama.</p><p>Topik ntfy: <code>${esc(hub.topik)}</code></p><p class="kecil">Tambahkan topik ini di aplikasi ntfy. Notifikasi muncul 10 menit sebelum lelang favorit tutup. Jangan bagikan topiknya.</p><button type="button" data-h="salin">Salin topik</button><button type="button" class="utama" data-h="tes">Kirim notifikasi tes</button><button type="button" data-h="putus">Putuskan perangkat ini</button><p class="kecil" role="status">${esc(t)}</p></div>`
+ $("hubi").innerHTML=hub?`<div class="isi"><p class="kecil">Favorit dan Tersimpan sama di semua perangkat yang memakai kode yang sama.</p><p>Topik ntfy: <code>${esc(hub.topik)}</code></p><p class="kecil">Tambahkan topik ini di aplikasi ntfy. Notifikasi muncul 10 menit sebelum auction favorit tutup. Jangan bagikan topiknya.</p><button type="button" data-h="salin">Salin topik</button><button type="button" class="utama" data-h="tes">Kirim notifikasi tes</button><button type="button" data-h="putus">Putuskan perangkat ini</button><p class="kecil" role="status">${esc(t)}</p></div>`
  :`<form id="fh"><p class="kecil">Masukkan kode yang kamu pasang di Cloudflare. Harga langsung, foto lengkap, dan notifikasi ikut aktif.</p><input id="kode" type="password" autocomplete="current-password" aria-label="Kode" placeholder="Kode"><button class="utama">Sambungkan</button><p class="kecil" role="status">${esc(t)}</p></form>`}
 $("hubi").addEventListener("submit",async e=>{e.preventDefault();const kode=$("kode").value.trim();if(!kode)return;const s=$("hubi").querySelector("[role=status]");s.textContent="Menyambungkan…";
  try{for(const i of [...fav,...Object.keys(simpan)])antrean[i]=1;const j=await sinkron(true,kode);hub={kode,topik:j.topik};tulis(KH,hub);favorit();lembarHub("Tersambung.")}catch(x){antrean={};tulis(KQ,antrean);s.textContent=x.message}});
@@ -305,7 +305,7 @@ function pasangGaleri(n){const r=$("rel");if(!r||n<2)return;const L=()=>r.client
 function isiHarga(o){
  const br=[["Merek di judul",(o.m||[]).map(k=>MEREK[k]).join(", ")||"Tidak dikenali"]];
  if(o.a)br.unshift(["Sisa waktu dan bid",hitung(o)+` · ${Number(o.n||0)} bid`],["Tutup (WIB)",waktu(o.e*1e3)]);else br.unshift(["Dipasang (WIB)",waktu(o.l*1e3)]);if(o.bn)br.unshift(["Beli langsung",yen(o.bn)]);
- return `${harga(o)}<p>${ongkir(o.k)}</p><p class="kecil">${o.j?"Sudah terjual. ":""}${o.a&&!buka(o)?(o.z?"Harga akhir, dicek":"Harga terakhir tercatat"):"Harga per"} ${waktu(o.c?o.c*1e3:o.v?o.v*1e3:AT)} WIB</p><p class="kecil">${o.a?"Lelang":"Buy Now"} · ${o.b?borong(o):"Satuan"}</p>
+ return `${harga(o)}<p>${ongkir(o.k)}</p><p class="kecil">${o.j?"Sudah terjual. ":""}${o.a&&!buka(o)?(o.z?"Harga akhir, dicek":"Harga terakhir tercatat"):"Harga per"} ${waktu(o.c?o.c*1e3:o.v?o.v*1e3:AT)} WIB</p><p class="kecil">${o.a?"Auction":"Buy Now"} · ${o.b?borong(o):"Satuan"}</p>
 <dl>${br.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`}
 // foto layar penuh: cubit, ketuk dua kali, atau roda mouse untuk memperbesar; geser untuk pindah foto
 const Z={d:[],i:0,s:1,x:0,y:0,jari:new Map()};
