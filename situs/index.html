@@ -156,11 +156,11 @@ dl div:last-child:nth-child(odd){grid-column:1/-1}
       <li>Data diperbarui otomatis, targetnya tiap 30 menit. Jamnya tertulis di bawah judul halaman.</li>
       <li>Menjelang lelang tutup, harga bisa berubah cepat. Cek halaman aslinya sebelum bid.</li>
       <li>Listing diambil dari hasil pencarian yang judulnya memuat nama merek. Untuk Seiko hanya sebagian, karena jumlahnya sangat banyak. Heuer satuan tidak termasuk TAG Heuer; borongan termasuk.</li>
-      <li>Hari pada lelang adalah hari tutup, pada harga tetap adalah hari dipasang. Semua waktu WIB.</li>
+      <li>Hari pada lelang adalah hari tutup, pada Buy Now adalah hari dipasang. Semua waktu WIB.</li>
       <li>Ongkir adalah kirim di dalam Jepang dan bisa berbeda menurut tujuan.</li>
       <li>Harga coret adalah harga pemasangan sebelumnya di Yahoo.</li>
       <li>Suku cadang dan aksesori disembunyikan. Lot jam utuh yang dijual untuk diambil part-nya tetap tampil.</li>
-      <li>Lelang dihapus 5 hari setelah tutup. Harga tetap dihapus 5 hari setelah terjual atau terakhir terlihat. Favorit bertahan 30 hari setelah tutup, dan Tersimpan tidak dihapus.</li>
+      <li>Lelang dihapus 5 hari setelah tutup. Buy Now dihapus 5 hari setelah terjual atau terakhir terlihat. Favorit bertahan 30 hari setelah tutup, dan Tersimpan tidak dihapus.</li>
       <li>Judul Indonesia dibuat dari kamus istilah jam, jadi sebagian kata masih Jepang atau kaku.</li>
       <li>Favorit dan Tersimpan sama di semua perangkat yang disambungkan lewat menu Favorit. Tanpa itu, isinya hanya ada di browser yang kamu pakai.</li></ul></details>
   </section>
@@ -187,7 +187,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`), rb=n=
 const TZ={timeZone:"Asia/Jakarta"}, tgl=t=>Number.isFinite(+t)?new Date(+t+252e5).toISOString().slice(0,10):"";
 const waktu=t=>new Date(t).toLocaleString("id-ID",{...TZ,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 const SRC={y:"Yahoo! Auctions",m:"Mercari",p:"PayPay"}, MEREK={};
-const ISI={"":"Semua isi",b:"Borongan",s:"Satuan"}, JUAL={"":"Semua",a:"Lelang",t:"Harga tetap"};
+const ISI={"":"Semua isi",b:"Borongan",s:"Satuan"}, JUAL={"":"Semua",a:"Lelang",t:"Buy Now"};
 const AWAL={merek:[],isi:"",status:"",src:["y","m","p"],jual:"",bhs:"i",hari:"",urut:"dekat",cari:""}, KEY="sourcing-jam-3", KF="sourcing-seiko-fav", KL="sourcing-jam-luar", KR="sourcing-jam-riwayat", KS="sourcing-jam-simpan", KD="sourcing-jam-favdata", KH="sourcing-jam-server", KQ="sourcing-jam-antre", SERVER="https://srcuan.rinaldiwrwn.workers.dev";
 const baca=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, tulis=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let st={...AWAL,...baca(KEY,{})}, fav=baca(KF,[]), luar=baca(KL,{}), riwayat=baca(KR,[]), simpan=baca(KS,{}), favD=baca(KD,{}), hub=baca(KH,null), antrean=baca(KQ,{}), sub="cari", data=[], peta=new Map(), batas=40, layar="cari", wajah={}, fokus=null, masuk=false;
@@ -208,7 +208,7 @@ const ongkir=k=>k===0?"Ongkir gratis":k>0?"+ ongkir "+yen(k):k===-2?"Ongkir dita
 const bin=o=>`<button type="button" class="bin" data-f="${esc(o.id)}" aria-pressed="${fav.includes(o.id)}" aria-label="Favorit">${ic("hati")}</button><button type="button" class="sim" data-b="${esc(o.id)}" aria-pressed="${!!simpan[o.id]}" aria-label="Simpan"${fav.includes(o.id)||simpan[o.id]?"":" hidden"}>${ic("simpan")}</button>`;
 const salin=(o,k="t")=>`<button type="button" class="${k}" data-s="${esc(o.id)}" aria-label="Salin link">${ic("salin")}</button>`;
 const harga=o=>`<p class="hrg">${yen(o.p)}${o.a?` <small>${Number(o.n||0)} bid</small>`:""}</p>${o.o?`<p><del>${yen(o.o)}</del> ${diskon(o)>0?`<span class="off">−${diskon(o)}%</span>`:""}</p>`:""}`;
-const kartu=o=>`<article><a href="#lot-${esc(o.id)}">${foto(o,(o.b?`<span class="lencana">${borong(o)}</span>`:"")+ikon(o.s))}<div class="data"><h2 class="j"${st.bhs==="j"?' lang="ja"':""}>${esc(st.bhs==="j"?o.t:o.i)}</h2><p class="baris">${o.a?ic("jam")+hitung(o):o.j?"Terjual":"Harga tetap"}</p>${harga(o)}<p class="kecil">${ongkir(o.k)}</p></div></a>${bin(o)}<div class="aksi">${salin(o)}<a class="t" href="${esc(link(o))}" target="_blank" rel="noopener" aria-label="Buka di ${SRC[o.s]}">${ic("keluar")}</a></div></article>`;
+const kartu=o=>`<article><a href="#lot-${esc(o.id)}">${foto(o,(o.b?`<span class="lencana">${borong(o)}</span>`:"")+ikon(o.s))}<div class="data"><h2 class="j"${st.bhs==="j"?' lang="ja"':""}>${esc(st.bhs==="j"?o.t:o.i)}</h2><p class="baris">${o.a?ic("jam")+hitung(o):o.j?"Terjual":"Buy Now"}</p>${harga(o)}<p class="kecil">${ongkir(o.k)}</p></div></a>${bin(o)}<div class="aksi">${salin(o)}<a class="t" href="${esc(link(o))}" target="_blank" rel="noopener" aria-label="Buka di ${SRC[o.s]}">${ic("keluar")}</a></div></article>`;
 const URUT={dekat:(a,b)=>(a.a?a.e:9e12-a.l)-(b.a?b.e:9e12-b.l),baru:(a,b)=>b.l-a.l,murah:(a,b)=>a.p-b.p,mahal:(a,b)=>b.p-a.p,bid:(a,b)=>(b.n||0)-(a.n||0),diskon:(a,b)=>diskon(b)-diskon(a)};
 const lewat=h=>h?.startsWith("x:"), hariTutup=o=>tgl((o.a?o.e:o.j)*1e3);
 function cari(){
@@ -224,11 +224,11 @@ function cari(){
  if(st.hari&&st.hari!=="lama"&&!lewat(st.hari))n[st.hari]??=0;n[kini]??=0;
  const op=d=>{const t=new Date(d+"T12:00:00+07:00").toLocaleDateString("id-ID",{...TZ,weekday:"long",day:"numeric",month:"short"});return `<option value="${d}">${d===kini?"Hari ini":t} (${rb(n[d])})</option>`}, nt={};for(const o of selainHari)if(!buka(o)){const d=hariTutup(o);nt[d]=(nt[d]||0)+1}
  const opT=d=>`<option value="x:${d}">${d===kini?"Hari ini":new Date(d+"T12:00:00+07:00").toLocaleDateString("id-ID",{...TZ,weekday:"long",day:"numeric",month:"short"})}, sudah tutup (${rb(nt[d]||0)})</option>`, ds=Object.keys(n).sort();
- $("hari").innerHTML='<option value="">Semua hari</option>'+ds.filter(d=>d>=kini).map(op).join("")+`<optgroup label="Sudah tutup">${[0,1,2,3,4,5].map(i=>opT(geser(kini,-i))).join("")}</optgroup>`+(ds.some(d=>d<kini)||lama||st.hari==="lama"?`<optgroup label="${st.status?"Hari lain":"Harga tetap, hari dipasang"}">`:"")+ds.filter(d=>d<kini).reverse().map(op).join("")+(lama||st.hari==="lama"?`<option value="lama">Lebih lama (${rb(lama)})</option>`:"")+(ds.some(d=>d<kini)||lama||st.hari==="lama"?"</optgroup>":"");$("hari").value=st.hari;
+ $("hari").innerHTML='<option value="">Semua hari</option>'+ds.filter(d=>d>=kini).map(op).join("")+`<optgroup label="Sudah tutup">${[0,1,2,3,4,5].map(i=>opT(geser(kini,-i))).join("")}</optgroup>`+(ds.some(d=>d<kini)||lama||st.hari==="lama"?`<optgroup label="${st.status?"Hari lain":"Buy Now, hari dipasang"}">`:"")+ds.filter(d=>d<kini).reverse().map(op).join("")+(lama||st.hari==="lama"?`<option value="lama">Lebih lama (${rb(lama)})</option>`:"")+(ds.some(d=>d<kini)||lama||st.hari==="lama"?"</optgroup>":"");$("hari").value=st.hari;
  $("urut").value=st.urut;$("nf").hidden=st.src.length===3;$("nf").textContent=st.src.length;$("saring").setAttribute("aria-label",`Semua filter, ${st.src.length} dari 3 sumber dipilih`);bahasa();
  const bersih=x=>x.selectedOptions[0]?.textContent.replace(/ \([\d.]+\)$/,"")||"";$("bar2").textContent=[st.merek.map(k=>MEREK[k]).join(", ")||"Semua merek",st.isi?ISI[st.isi]:"",st.jual?JUAL[st.jual]:"",st.status&&!lewat(st.hari)?"Sudah tutup":"",st.hari?bersih($("hari")):"",st.src.length<3?st.src.map(k=>SRC[k]).join(", "):"",st.cari?`"${st.cari}"`:"",bersih($("urut"))].filter(Boolean).join(" · ");
  const hasil=inti.filter(o=>Object.values(F).every(f=>f(o))).sort(tutup&&st.urut==="dekat"?(a,b)=>(b.j||b.e)-(a.j||a.e):URUT[st.urut]||URUT.dekat);
- $("ket").textContent=$("bar1").textContent=rb(hasil.length)+" listing";$("ket2").textContent=!hasil.length?"Tidak ada yang cocok. Coba hari, merek, atau isi yang lain.":lewat(st.hari)?"Lelang yang tutup dan harga tetap yang terjual di hari itu. Data dihapus setelah 5 hari.":st.hari?"Lelang menurut hari tutup, harga tetap menurut hari dipasang.":"";$("ket2").hidden=!$("ket2").textContent;
+ $("ket").textContent=$("bar1").textContent=rb(hasil.length)+" listing";$("ket2").textContent=!hasil.length?"Tidak ada yang cocok. Coba hari, merek, atau isi yang lain.":lewat(st.hari)?"Lelang yang tutup dan Buy Now yang terjual di hari itu. Data dihapus setelah 5 hari.":st.hari?"Lelang menurut hari tutup, Buy Now menurut hari dipasang.":"";$("ket2").hidden=!$("ket2").textContent;
  $("daftar").innerHTML=hasil.slice(0,batas).map(kartu).join("");
  $("lagi").hidden=hasil.length<=batas;$("pakai").textContent=`Tampilkan ${rb(hasil.length)} listing`;tulis(KEY,st);
 }
@@ -305,7 +305,7 @@ function pasangGaleri(n){const r=$("rel");if(!r||n<2)return;const L=()=>r.client
 function isiHarga(o){
  const br=[["Merek di judul",(o.m||[]).map(k=>MEREK[k]).join(", ")||"Tidak dikenali"]];
  if(o.a)br.unshift(["Sisa waktu dan bid",hitung(o)+` · ${Number(o.n||0)} bid`],["Tutup (WIB)",waktu(o.e*1e3)]);else br.unshift(["Dipasang (WIB)",waktu(o.l*1e3)]);if(o.bn)br.unshift(["Beli langsung",yen(o.bn)]);
- return `${harga(o)}<p>${ongkir(o.k)}</p><p class="kecil">${o.j?"Sudah terjual. ":""}${o.a&&!buka(o)?(o.z?"Harga akhir, dicek":"Harga terakhir tercatat"):"Harga per"} ${waktu(o.c?o.c*1e3:o.v?o.v*1e3:AT)} WIB</p><p class="kecil">${o.a?"Lelang":"Harga tetap"} · ${o.b?borong(o):"Satuan"}</p>
+ return `${harga(o)}<p>${ongkir(o.k)}</p><p class="kecil">${o.j?"Sudah terjual. ":""}${o.a&&!buka(o)?(o.z?"Harga akhir, dicek":"Harga terakhir tercatat"):"Harga per"} ${waktu(o.c?o.c*1e3:o.v?o.v*1e3:AT)} WIB</p><p class="kecil">${o.a?"Lelang":"Buy Now"} · ${o.b?borong(o):"Satuan"}</p>
 <dl>${br.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`}
 // foto layar penuh: cubit, ketuk dua kali, atau roda mouse untuk memperbesar; geser untuk pindah foto
 const Z={d:[],i:0,s:1,x:0,y:0,jari:new Map()};
