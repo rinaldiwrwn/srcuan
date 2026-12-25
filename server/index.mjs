@@ -43,6 +43,14 @@ async function koleksi(env, ubah) {
   return (await env.DB.batch(perintah)).at(-1).results.map(r => ({ id: r.id, fav: r.fav, sim: r.sim, data: JSON.parse(r.data) }));
 }
 
+// catatan status untuk halaman depan server; tidak memuat isi favorit
+const catat = async (env, k, v) => { await env.DB.prepare("CREATE TABLE IF NOT EXISTS catatan (k TEXT PRIMARY KEY, v TEXT NOT NULL)").run(); await env.DB.prepare("INSERT INTO catatan (k,v) VALUES (?1,?2) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, v).run(); };
+async function periksa(env) { // dari mana tugas otomatis berjalan, dan apakah Yahoo menjawab dari sana
+  try {
+    const t = await (await fetch("https://www.cloudflare.com/cdn-cgi/trace")).text(), y = await fetch("https://auctions.yahoo.co.jp/category/list/23140/", { headers: { "Accept-Language": "ja", "User-Agent": "Mozilla/5.0" } });
+    await y.body?.cancel(); await catat(env, "lokasi", `${jam(detik())} ${t.match(/colo=(\w+)/)?.[1]} (${t.match(/loc=(\w+)/)?.[1]}), Yahoo HTTP ${y.status}`);
+  } catch (x) { await catat(env, "lokasi", `${jam(detik())} gagal: ${x.message}`); }
+}
 const jam = e => new Date(e * 1000).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
 const alamat = o => o.s === "y" ? "https://auctions.yahoo.co.jp/jp/auction/" + o.id : o.s === "p" ? "https://paypayfleamarket.yahoo.co.jp/item/" + o.id : "https://jp.mercari.com/item/" + o.id;
 async function kirim(env, isi) {
@@ -51,7 +59,8 @@ async function kirim(env, isi) {
 }
 const perbarui = (env, o) => env.DB.prepare("UPDATE lot SET nt=CASE WHEN ?2>e+3600 THEN 0 ELSE nt END, e=?2, a=?3, j=?4, ck=?5, data=?6 WHERE id=?1").bind(o.id, o.e || 0, o.a ? 1 : 0, o.j || 0, detik(), JSON.stringify(o)).run();
 const segarkan = async (env, r) => { // null bila gagal, supaya data tercatat tetap dipakai
-  try { const x = await lengkap(r.s, r.id); if (!x) return null; const { foto, ...o } = x; await perbarui(env, o); return o; } catch (x) { console.error(r.id, x.message); return null; }
+  for (let k = 0; k < 2; k++) try { const x = await lengkap(r.s, r.id); if (!x) return null; const { foto, ...o } = x; await perbarui(env, o); return o; } catch (x) { console.error(r.id, x.message); await catat(env, "salah", `${jam(detik())} ${x.message}`); }
+  return null;
 };
 
 export async function tiapMenit(env, now = detik()) {
@@ -72,6 +81,7 @@ export async function tiapMenit(env, now = detik()) {
   }
 }
 
+const status = async env => { try { return "\n" + (await env.DB.prepare("SELECT k,v FROM catatan ORDER BY k").all()).results.map(r => `${r.k}: ${r.v}`).join("\n"); } catch { return ""; } };
 async function jawab(req, env) {
   const u = new URL(req.url);
   if (!env.KODE || env.KODE.length < 12) return [503, { pesan: "KODE belum dipasang di Cloudflare, atau kurang dari 12 huruf." }];
@@ -93,13 +103,26 @@ async function jawab(req, env) {
   return [404, { pesan: "Tidak ada." }];
 }
 
+export class Penjaga {
+  constructor(_, env) { this.env = env; }
+  async fetch() {
+    const { env } = this;
+    try { await tiapMenit(env); if (Math.floor(detik() / 60) % 10 === 5) await periksa(env); await catat(env, "terakhir", jam(detik())); return new Response("ok"); }
+    catch (x) { console.error(x); return new Response(x.message, { status: 500 }); }
+  }
+}
+
 export default {
   async fetch(req, env) {
     const asal = req.headers.get("Origin"), h = { Vary: "Origin", "Cache-Control": "no-store", ...(ASAL.includes(asal) ? { "Access-Control-Allow-Origin": asal, "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400" } : {}) };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
-    if (new URL(req.url).pathname === "/") return new Response("Server srcuan jalan." + (env.KODE?.length >= 12 ? "" : " KODE belum dipasang."), { headers: h });
+    if (new URL(req.url).pathname === "/") return new Response("Server srcuan jalan." + (env.KODE?.length >= 12 ? "" : " KODE belum dipasang.") + await status(env), { headers: h });
     let r; try { r = await jawab(req, env); } catch (x) { console.error(x); r = [502, { pesan: x.message }]; }
     return Response.json(r[1], { status: r[0], headers: h });
   },
-  async scheduled(_, env) { await tiapMenit(env); },
+  // Tugas otomatis bisa berjalan di negara mana saja, sedangkan Yahoo! JAPAN menolak akses dari Eropa. Jadi dijalankan lewat objek yang ditempatkan di Asia.
+  async scheduled(_, env) {
+    const p = env.PENJAGA, r = await p.get(p.idFromName("asia"), { locationHint: "apac" }).fetch("https://penjaga/");
+    if (!r.ok) throw Error(await r.text());
+  },
 };

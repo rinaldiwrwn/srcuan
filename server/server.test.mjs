@@ -1,6 +1,6 @@
 // Menjalankan server dengan basis data SQLite di memori dan jaringan tiruan.
 import test from "node:test"; import assert from "node:assert/strict"; import { DatabaseSync } from "node:sqlite";
-import server, { tiapMenit } from "./index.mjs";
+import server, { tiapMenit, Penjaga } from "./index.mjs";
 const sql = new DatabaseSync(":memory:");
 const siapkan = q => { let v = []; const x = { bind: (...a) => (v = a, x), run: async () => ({ results: sql.prepare(q).all(...v) }), all: async () => ({ results: sql.prepare(q).all(...v) }) }; return x; };
 const env = { KODE: "kode-panjang-tes é", DB: { prepare: siapkan, batch: async a => { const r = []; for (const x of a) r.push(await x.run()); return r; } } };
@@ -44,4 +44,10 @@ test("dipasang ulang: waktu baru dan notifikasi aktif lagi; favorit dihapus 30 h
   await minta("POST", "/koleksi", { ubah: [{ id: "y60000", fav: 1, data: L("y60000", { e: t - 100 }) }, { id: "y70000", fav: 1, data: L("y70000", { e: now - 31 * 86400 }) }, { id: "y80000", fav: 1, sim: 1, data: L("y80000", { e: now - 31 * 86400 }) }] });
   sql.exec("UPDATE lot SET nt=1 WHERE id='y60000'"); await tiapMenit(env, t);
   assert.deepEqual([baris("y60000").e, baris("y60000").nt, baris("y70000"), baris("y80000").fav, baris("y80000").sim], [now + 9e4, 0, undefined, 0, 1]);
+});
+test("tugas otomatis lewat Penjaga mencatat status, dan harga tercatat dipakai bila Yahoo menolak", async () => {
+  const asli = globalThis.fetch; ntfy = []; sql.exec("DELETE FROM lot"); await minta("POST", "/koleksi", { ubah: [{ id: "y90000", fav: 1, data: L("y90000") }] });
+  globalThis.fetch = async (u, o) => String(u).includes("yahoo") ? new Response("", { status: 451 }) : asli(u, o);
+  const e = { ...env, PENJAGA: { idFromName: x => x, get: () => new Penjaga(null, env) } }; await server.scheduled(null, e); globalThis.fetch = asli;
+  assert.match(ntfy[0].message, /harga terakhir tercatat/); assert.match(await (await server.fetch(new Request("https://x.dev/"), env)).text(), /salah: .*y HTTP 451\nterakhir: /);
 });

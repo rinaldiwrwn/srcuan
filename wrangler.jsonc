@@ -7,5 +7,7 @@
   // KODE (kata sandi) disimpan di dashboard Cloudflare, bukan di sini
   "keep_vars": true,
   "d1_databases": [{ "binding": "DB", "database_name": "srcuan" }],
+  "durable_objects": { "bindings": [{ "name": "PENJAGA", "class_name": "Penjaga" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Penjaga"] }],
   "triggers": { "crons": ["* * * * *"] }
 }
