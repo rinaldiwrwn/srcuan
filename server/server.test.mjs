@@ -22,6 +22,13 @@ test("lot diambil lengkap; id aneh ditolak", async () => {
   assert.equal(s, 200); assert.deepEqual([o.p, o.n, o.b, o.q, o.m, o.foto.length], [1100, 3, 1, 5, ["s"], 1]); assert.equal(h.get("Access-Control-Allow-Origin"), "https://rinaldiwrwn.github.io");
   assert.equal((await minta("GET", "/lot?s=y&id=../x"))[0], 400); assert.equal((await minta("GET", "/lot?s=y&id=y99999"))[0], 404);
 });
+test("rekomendasi: jenis, sumber, dan aksesori", async () => {
+  const asli = globalThis.fetch; let url; const x = (auctionId, o) => ({ auctionId, title: "ORIS 腕時計 手巻き", price: 900, endTime: iso(now + 99), bidCount: 2, buyNowPrice: null, imageUrl: "https://auc-pctr.c.yimg.jp/i/auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/a/b.jpg?x=1", ...o });
+  globalThis.fetch = async u => { url = String(u); return Response.json({ items: [x("y12345"), x("a11111"), x("z22222", { isFleamarketItem: true, isFixedPrice: true }), x("b33333", { title: "稀少・時計広告！1957年" })] }); };
+  const [s, r] = await minta("GET", "/mirip?s=y&id=y12345&t=ORIS"); await minta("GET", "/mirip?s=m&id=m12345&t=ORIS"); globalThis.fetch = asli;
+  assert.equal(s, 200); assert.deepEqual(r.items.map(o => [o.id, o.s, o.a, o.n, o.f]), [["a11111", "y", 1, 2, "a/b.jpg"], ["z22222", "p", 0, undefined, "a/b.jpg"]]); assert.doesNotMatch(url, /auctionId/);
+  assert.equal((await minta("GET", "/mirip?s=m&id=m12345"))[0], 400);
+});
 test("favorit dan simpanan: gabung tidak menghapus, hapus menghapus, data tipis tidak menimpa", async () => {
   await minta("POST", "/koleksi", { ubah: [{ id: "y12345", fav: 1, sim: 1, data: L("y12345") }] });
   await minta("POST", "/koleksi", { ubah: [{ id: "y12345", fav: 1, sim: 0, gabung: 1, data: { s: "y", id: "y12345" } }] });

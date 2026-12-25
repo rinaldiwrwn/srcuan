@@ -1,5 +1,6 @@
 // Server srcuan: harga langsung, foto lengkap, favorit dan simpanan antarperangkat, serta notifikasi 10 menit sebelum tutup.
-import { rinci } from "../data/rinci.mjs";
+import { rinci, mirip } from "../data/rinci.mjs";
+import { sukuCadang } from "../data/olah.mjs";
 import { terjemah } from "../data/terjemah.mjs";
 import { borongan, jumlah, pembacaMerek } from "../data/judul.mjs";
 import merek from "../data/merek.json" with { type: "json" };
@@ -94,6 +95,13 @@ async function jawab(req, env) {
     if (!["y", "p"].includes(s) || !idSah(id)) return [400, { pesan: "Lot tidak dikenali." }];
     const o = await lengkap(s, id);
     return o ? [200, o] : [404, { pesan: "Lot sudah tidak ada di situsnya." }];
+  }
+  if (jalur === "GET /mirip") {
+    const s = u.searchParams.get("s"), id = u.searchParams.get("id"), t = (u.searchParams.get("t") || "").slice(0, 200);
+    if (!["y", "p", "m"].includes(s) || !idSah(id) || (s === "m" && !t)) return [400, { pesan: "Lot tidak dikenali." }];
+    const now = detik(), a = (await mirip(s, id, t)).filter(x => idSah(x.id) && !sukuCadang(x.t));
+    for (const x of a) { x.b = borongan(x.t) ? 1 : 0; x.m = kenali(x.t, x.b); x.i = terjemah(x.t); x.c = now; if (x.b) x.q = jumlah(x.t) ?? undefined; }
+    return [200, { items: a }];
   }
   if (jalur === "POST /koleksi") {
     const { ubah = [] } = await req.json();

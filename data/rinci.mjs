@@ -21,3 +21,17 @@ export async function rinci(s, id) {
   return { s, id, t: i.title, p: i.taxinPrice ?? i.price, a: tetap ? 0 : 1, n: tetap ? undefined : i.bids, bn: !tetap && i.bidorbuy > i.price ? langsung : undefined,
     k: i.chargeForShipping === "seller" ? 0 : -1, e: S(i.endTime), l: S(i.startTime), f: jalur(foto[0]), foto, jual: i.status !== "open" };
 }
+
+// Rekomendasi asli Yahoo untuk sebuah barang. Nomor PayPay juga dikenali; untuk Mercari cukup judulnya.
+export async function mirip(s, id, judul) {
+  const q = new URLSearchParams({ recommendId: "WEB_ITEM_RECOMMEND", limit: 60, isAdultCategory: false });
+  if (s !== "m") q.set("auctionId", id);
+  if (judul) q.set("title", judul);
+  const r = await fetch("https://auctions.yahoo.co.jp/api/recommend/v1/recommend/items?" + q, { headers: { "Accept-Language": "ja", "User-Agent": UA }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw Error("rekomendasi HTTP " + r.status);
+  return ((await r.json()).items || []).filter(x => x.auctionId && x.title && x.auctionId !== id).map(x => {
+    const tetap = x.isFixedPrice || x.isFleamarketItem;
+    return { s: x.isFleamarketItem ? "p" : "y", id: x.auctionId, t: x.title, p: x.price, a: tetap ? 0 : 1, n: tetap ? undefined : x.bidCount || 0,
+      bn: !tetap && x.buyNowPrice > x.price ? x.buyNowPrice : undefined, k: x.isFreeShipping ? 0 : -1, e: tetap ? undefined : S(x.endTime), f: jalur(x.imageUrl) };
+  });
+}
