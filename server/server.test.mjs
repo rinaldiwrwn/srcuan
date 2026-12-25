@@ -1,0 +1,47 @@
+// Menjalankan server dengan basis data SQLite di memori dan jaringan tiruan.
+import test from "node:test"; import assert from "node:assert/strict"; import { DatabaseSync } from "node:sqlite";
+import server, { tiapMenit } from "./index.mjs";
+const sql = new DatabaseSync(":memory:");
+const siapkan = q => { let v = []; const x = { bind: (...a) => (v = a, x), run: async () => ({ results: sql.prepare(q).all(...v) }), all: async () => ({ results: sql.prepare(q).all(...v) }) }; return x; };
+const env = { KODE: "kode-panjang-tes é", DB: { prepare: siapkan, batch: async a => { const r = []; for (const x of a) r.push(await x.run()); return r; } } };
+const now = Math.floor(Date.now() / 1000), iso = e => new Date(e * 1000).toISOString();
+let halaman = {}, ntfy = [], ntfyStatus = 200;
+globalThis.fetch = async (u, o) => {
+  if (String(u).startsWith("https://ntfy.sh")) { if (ntfyStatus === 200) ntfy.push(JSON.parse(o.body)); return new Response("{}", { status: ntfyStatus }); }
+  const i = halaman[String(u).split("/").at(-1)]; if (!i) return new Response("", { status: 404 });
+  return new Response(`<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { initialState: { item: { detail: { item: i } } } } } })}</script>`);
+};
+const yahoo = (id, x) => halaman[id] = { title: "SEIKO 腕時計 5本セット", price: 1000, taxinPrice: 1100, bids: 3, endTime: iso(now + 600), startTime: iso(now - 9e4), status: "open", img: [{ image: "https://auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/a/b.jpg" }], ...x };
+const minta = async (m, p, body, kode = env.KODE) => { const r = await server.fetch(new Request("https://x.dev" + p, { method: m, headers: { Authorization: "Bearer " + encodeURIComponent(kode), Origin: "https://rinaldiwrwn.github.io" }, body: body && JSON.stringify(body) }), env); return [r.status, await r.json(), r.headers]; };
+const L = (id, x) => ({ s: "y", id, t: "jam", i: "jam", a: 1, e: now + 600, p: 5, n: 0, m: ["s"], ...x });
+const baris = id => sql.prepare("SELECT * FROM lot WHERE id=?").get(id);
+
+test("kode wajib benar", async () => { assert.equal((await minta("GET", "/lot?s=y&id=y12345", null, "salah"))[0], 401); });
+test("lot diambil lengkap; id aneh ditolak", async () => {
+  yahoo("y12345"); const [s, o, h] = await minta("GET", "/lot?s=y&id=y12345");
+  assert.equal(s, 200); assert.deepEqual([o.p, o.n, o.b, o.q, o.m, o.foto.length], [1100, 3, 1, 5, ["s"], 1]); assert.equal(h.get("Access-Control-Allow-Origin"), "https://rinaldiwrwn.github.io");
+  assert.equal((await minta("GET", "/lot?s=y&id=../x"))[0], 400); assert.equal((await minta("GET", "/lot?s=y&id=y99999"))[0], 404);
+});
+test("favorit dan simpanan: gabung tidak menghapus, hapus menghapus, data tipis tidak menimpa", async () => {
+  await minta("POST", "/koleksi", { ubah: [{ id: "y12345", fav: 1, sim: 1, data: L("y12345") }] });
+  await minta("POST", "/koleksi", { ubah: [{ id: "y12345", fav: 1, sim: 0, gabung: 1, data: { s: "y", id: "y12345" } }] });
+  assert.deepEqual([baris("y12345").sim, baris("y12345").e, JSON.parse(baris("y12345").data).t], [1, now + 600, "jam"]);
+  const r = await minta("POST", "/koleksi", { ubah: [{ id: "y12345", fav: 0, sim: 0, data: L("y12345") }] }); assert.deepEqual(r[1].items, []);
+});
+test("notifikasi sekali saja, dengan harga terbaru; gagal dicoba lagi", async () => {
+  await minta("POST", "/koleksi", { ubah: [{ id: "y12345", fav: 1, data: L("y12345") }, { id: "y20000", fav: 1, data: L("y20000", { e: now + 5000 }) }, { id: "y30000", sim: 1, data: L("y30000") }] });
+  ntfyStatus = 429; await tiapMenit(env); assert.equal(baris("y12345").nt, 0);
+  ntfyStatus = 200; await tiapMenit(env); await tiapMenit(env);
+  assert.equal(ntfy.length, 1); assert.match(ntfy[0].message, /1\.100, 3 bid/); assert.match(ntfy[0].title, /10 menit/);
+});
+test("lelang yang mundur atau sudah ditutup tidak dinotifikasi", async () => {
+  ntfy = []; yahoo("y40000", { endTime: iso(now + 5000) }); yahoo("y50000", { status: "closed" });
+  await minta("POST", "/koleksi", { ubah: [{ id: "y40000", fav: 1, data: L("y40000") }, { id: "y50000", fav: 1, data: L("y50000") }] });
+  await tiapMenit(env); assert.equal(ntfy.length, 0); assert.equal(baris("y40000").e, now + 5000);
+});
+test("dipasang ulang: waktu baru dan notifikasi aktif lagi; favorit dihapus 30 hari, simpanan tidak", async () => {
+  const t = now - now % 600; yahoo("y60000", { endTime: iso(now + 9e4) });
+  await minta("POST", "/koleksi", { ubah: [{ id: "y60000", fav: 1, data: L("y60000", { e: t - 100 }) }, { id: "y70000", fav: 1, data: L("y70000", { e: now - 31 * 86400 }) }, { id: "y80000", fav: 1, sim: 1, data: L("y80000", { e: now - 31 * 86400 }) }] });
+  sql.exec("UPDATE lot SET nt=1 WHERE id='y60000'"); await tiapMenit(env, t);
+  assert.deepEqual([baris("y60000").e, baris("y60000").nt, baris("y70000"), baris("y80000").fav, baris("y80000").sim], [now + 9e4, 0, undefined, 0, 1]);
+});

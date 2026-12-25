@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test data/olah.test.mjs
+      - run: node --test data/olah.test.mjs server/server.test.mjs
       - run: node data/ambil.mjs
         env:
           SITUS: https://rinaldiwrwn.github.io/srcuan/

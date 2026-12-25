@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { gabung, perluDicek, catat, sukuCadang, borongan } from "./olah.mjs";
+import { gabung, perluDicek, catat, sukuCadang } from "./olah.mjs"; import { borongan } from "./judul.mjs";
 const H = 86400, now = 1e9, L = (id, x) => ({ id, s: "y", a: 1, e: now + 10, p: 1, ...x });
 test("lelang dihapus 5 hari setelah tutup", () => {
   const r = gabung(new Map(), [L("a", { e: now - 4.9 * H }), L("b", { e: now - 5.1 * H }), L("c")], now).map(o => o.id);

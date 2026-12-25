@@ -1,0 +1,23 @@
+// Membaca halaman satu lot Yahoo! Auctions atau PayPay Fleamarket. Dipakai oleh pengambil data dan server Cloudflare.
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
+const S = x => Math.round(Date.parse(x) / 1000), jalur = u => u?.match(/images\.auctions\.yahoo\.co\.jp\/image\/([^?]+)/)?.[1];
+// null bila halamannya sudah tidak ada; "jual" berarti sudah ditutup atau terjual
+export async function rinci(s, id) {
+  const r = await fetch((s === "y" ? "https://auctions.yahoo.co.jp/jp/auction/" : "https://paypayfleamarket.yahoo.co.jp/item/") + id, { headers: { "Accept-Language": "ja", "User-Agent": UA } });
+  const hilang = r.status === 404 || r.status === 410; // lelang yang sudah tutup bisa menjawab 404 tapi datanya masih lengkap
+  if (!r.ok && !hilang) throw Error(`${s} HTTP ${r.status}`);
+  const m = (await r.text()).match(/__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!m) { if (hilang) return null; throw Error(s + " tanpa data"); }
+  const p = JSON.parse(m[1]).props, st = p.initialState || p.pageProps?.initialState;
+  if (s === "p") {
+    const i = st?.itemsState?.items?.item;
+    if (i?.id !== id) return null;
+    const foto = (i.images || []).map(g => g.url);
+    return { s, id, t: i.title, p: i.price, a: 0, k: 0, l: S(i.openDate || i.createDate) || undefined, f: jalur(foto[0]), foto, jual: i.status !== "OPEN" };
+  }
+  const i = st?.item?.detail?.item;
+  if (!i) return null;
+  const tetap = i.bidorbuy > 0 && i.bidorbuy <= i.price, langsung = i.taxinBidorbuy ?? i.bidorbuy, foto = (i.img || []).map(g => g.image);
+  return { s, id, t: i.title, p: i.taxinPrice ?? i.price, a: tetap ? 0 : 1, n: tetap ? undefined : i.bids, bn: !tetap && i.bidorbuy > i.price ? langsung : undefined,
+    k: i.chargeForShipping === "seller" ? 0 : -1, e: S(i.endTime), l: S(i.startTime), f: jalur(foto[0]), foto, jual: i.status !== "open" };
+}

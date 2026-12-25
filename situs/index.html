@@ -106,6 +106,7 @@ nav{grid-template-columns:repeat(3,1fr)!important}
 .sim{position:absolute;right:10px;top:60px;width:44px;padding:0;border-radius:50%;display:grid;place-items:center}.sim[hidden]{display:none}.sim[aria-pressed=true] svg{fill:var(--acc);stroke:var(--acc)}
 .lap .sim{position:static}.kan{display:flex;gap:8px;min-width:44px;justify-content:flex-end}
 .gb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}.rel .gb{object-fit:contain}
+#hub{margin-top:26px;background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:4px 16px}#hub summary{padding:12px 0;font-weight:700}#hub form,#hub .isi{padding-bottom:16px;display:grid;gap:10px}#hub input{height:50px;border:1px solid #0003;border-radius:14px;padding:0 14px;font-size:16px;width:100%;background:none;color:inherit}#hub button{height:48px;font-weight:700}#hub code{overflow-wrap:anywhere;font-weight:700}
 </style>
 </head>
 <body>
@@ -148,7 +149,7 @@ nav{grid-template-columns:repeat(3,1fr)!important}
       <li>Suku cadang dan aksesori disembunyikan. Lot jam utuh yang dijual untuk diambil part-nya tetap tampil.</li>
       <li>Lelang dihapus 5 hari setelah tutup. Harga tetap dihapus 5 hari setelah terjual atau terakhir terlihat. Favorit bertahan 30 hari setelah tutup, dan Tersimpan tidak dihapus.</li>
       <li>Judul Indonesia dibuat dari kamus istilah jam, jadi sebagian kata masih Jepang atau kaku.</li>
-      <li>Favorit dan Tersimpan ada di browser yang kamu pakai, belum sama antara HP dan laptop.</li></ul></details>
+      <li>Favorit dan Tersimpan sama di semua perangkat yang disambungkan lewat menu Favorit. Tanpa itu, isinya hanya ada di browser yang kamu pakai.</li></ul></details>
   </section>
   <section id="v-link" hidden>
     <div id="sub" role="group" aria-label="Isi menu Link"></div><div id="s-cari"><p class="kecil" style="margin:0 0 10px">Link Yahoo! Auctions, Mercari, atau PayPay Fleamarket.</p>
@@ -158,7 +159,7 @@ nav{grid-template-columns:repeat(3,1fr)!important}
     <div class="jdl" id="jr" hidden><h2>Terakhir dicari</h2><button type="button" id="hapusr">Hapus semua</button></div><div class="kisi" id="rl"></div></div>
     <div id="s-simpan" hidden><p id="ks" class="kecil" style="margin-bottom:12px"></p><div class="kisi" id="sl"></div></div>
   </section>
-  <section id="v-favorit" hidden><p id="favk" style="padding-block:16px 12px"></p><div class="kisi" id="fav"></div></section>
+  <section id="v-favorit" hidden><p id="favk" style="padding-block:16px 12px"></p><div class="kisi" id="fav"></div><details id="hub"><summary id="hubj"></summary><div id="hubi"></div></details></section>
 </main>
 <nav id="nav" aria-label="Menu utama"></nav>
 <div class="lap" id="lap" role="dialog" aria-modal="true" aria-label="Detail lot" hidden><div class="w" id="det"></div></div>
@@ -173,9 +174,9 @@ const TZ={timeZone:"Asia/Jakarta"}, tgl=t=>new Date(t).toLocaleDateString("en-CA
 const waktu=t=>new Date(t).toLocaleString("id-ID",{...TZ,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 const SRC={y:"Yahoo! Auctions",m:"Mercari",p:"PayPay"}, MEREK={};
 const ISI={"":"Semua isi",b:"Borongan",s:"Satuan"}, JUAL={"":"Semua",a:"Lelang",t:"Harga tetap"};
-const AWAL={merek:[],isi:"",status:"",src:["y","m","p"],jual:"",bhs:"i",hari:"",urut:"dekat",cari:""}, KEY="sourcing-jam-3", KF="sourcing-seiko-fav", KL="sourcing-jam-luar", KR="sourcing-jam-riwayat", KS="sourcing-jam-simpan", KD="sourcing-jam-favdata";
+const AWAL={merek:[],isi:"",status:"",src:["y","m","p"],jual:"",bhs:"i",hari:"",urut:"dekat",cari:""}, KEY="sourcing-jam-3", KF="sourcing-seiko-fav", KL="sourcing-jam-luar", KR="sourcing-jam-riwayat", KS="sourcing-jam-simpan", KD="sourcing-jam-favdata", KH="sourcing-jam-server", KQ="sourcing-jam-antre", SERVER="https://srcuan.rinaldiwrwn.workers.dev";
 const baca=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, tulis=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let st={...AWAL,...baca(KEY,{})}, fav=baca(KF,[]), luar=baca(KL,{}), riwayat=baca(KR,[]), simpan=baca(KS,{}), favD=baca(KD,{}), sub="cari", data=[], peta=new Map(), batas=40, layar="cari", wajah={}, fokus=null, masuk=false;
+let st={...AWAL,...baca(KEY,{})}, fav=baca(KF,[]), luar=baca(KL,{}), riwayat=baca(KR,[]), simpan=baca(KS,{}), favD=baca(KD,{}), hub=baca(KH,null), antrean=baca(KQ,{}), sub="cari", data=[], peta=new Map(), batas=40, layar="cari", wajah={}, fokus=null, masuk=false;
 const link=o=>o.s==="y"?"https://auctions.yahoo.co.jp/jp/auction/"+o.id:o.s==="p"?"https://paypayfleamarket.yahoo.co.jp/item/"+o.id:o.sh?"https://jp.mercari.com/shops/product/"+o.id:"https://jp.mercari.com/item/"+o.id;
 const geser=(d,n)=>tgl(Date.parse(d+"T12:00:00+07:00")+n*864e5), diskon=o=>o.o?Math.round((1-o.p/o.o)*100):0, buka=o=>o.a?o.e*1e3>Date.now():!o.j;
 const dua=n=>String(n).padStart(2,"0");
@@ -195,29 +196,65 @@ const salin=(o,k="t")=>`<button type="button" class="${k}" data-s="${esc(o.id)}"
 const harga=o=>`<p class="hrg">${yen(o.p)}${o.a?` <small>${Number(o.n||0)} bid</small>`:""}</p>${o.o?`<p><del>${yen(o.o)}</del> ${diskon(o)>0?`<span class="off">−${diskon(o)}%</span>`:""}</p>`:""}`;
 const kartu=o=>`<article><a href="#lot-${esc(o.id)}">${foto(o,(o.b?`<span class="lencana">${borong(o)}</span>`:"")+ikon(o.s))}<div class="data"><h2 class="j"${st.bhs==="j"?' lang="ja"':""}>${esc(st.bhs==="j"?o.t:o.i)}</h2><p class="baris">${o.a?ic("jam")+hitung(o):o.j?"Terjual":"Harga tetap"}</p>${harga(o)}<p class="kecil">${ongkir(o.k)}</p></div></a>${bin(o)}<div class="aksi">${salin(o)}<a class="t" href="${esc(link(o))}" target="_blank" rel="noopener" aria-label="Buka di ${SRC[o.s]}">${ic("keluar")}</a></div></article>`;
 const URUT={dekat:(a,b)=>(a.a?a.e:9e12-a.l)-(b.a?b.e:9e12-b.l),baru:(a,b)=>b.l-a.l,murah:(a,b)=>a.p-b.p,mahal:(a,b)=>b.p-a.p,bid:(a,b)=>(b.n||0)-(a.n||0),diskon:(a,b)=>diskon(b)-diskon(a)};
+const lewat=h=>h?.startsWith("x:"), hariTutup=o=>tgl((o.a?o.e:o.j)*1e3);
 function cari(){
  const q=st.cari.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean), kini=tgl(Date.now()), awal=geser(kini,-6);
- const F={merek:o=>!st.merek.length||o.m.some(k=>st.merek.includes(k)),isi:o=>!st.isi||(st.isi==="b")===!!o.b,src:o=>st.src.includes(o.s),jual:o=>!st.jual||(st.jual==="a")===!!o.a,hari:o=>!st.hari||(st.hari==="lama"?!o.a&&o.d<awal:o.d===st.hari)};
- const inti=data.filter(o=>(st.status?!buka(o):buka(o))&&(st.urut!=="diskon"||o.o)&&q.every(k=>o.x.includes(k)));
+ const F={merek:o=>!st.merek.length||o.m.some(k=>st.merek.includes(k)),isi:o=>!st.isi||(st.isi==="b")===!!o.b,src:o=>st.src.includes(o.s),jual:o=>!st.jual||(st.jual==="a")===!!o.a,hari:o=>!st.hari||(lewat(st.hari)?hariTutup(o)===st.hari.slice(2):st.hari==="lama"?!o.a&&o.d<awal:o.d===st.hari)};
+ const dasar=data.filter(o=>(st.urut!=="diskon"||o.o)&&q.every(k=>o.x.includes(k))), tutup=st.status||lewat(st.hari), inti=dasar.filter(o=>tutup?!buka(o):buka(o));
+ const selainHari=dasar.filter(o=>Object.keys(F).every(k=>k==="hari"||F[k](o)));
  const tanpa=x=>inti.filter(o=>Object.keys(F).every(k=>k===x||F[k](o)));
  const bm=tanpa("merek");$("merek").innerHTML=`<button type="button" data-v="" aria-pressed="${!st.merek.length}"><i>${ic("kisi")}</i>Semua<small>${rb(bm.length)}</small></button>`+Object.entries(MEREK).map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${st.merek.includes(k)}"><i>${wajah[k]?foto(wajah[k]):""}</i>${l}<small>${rb(bm.filter(o=>o.m.includes(k)).length)}</small></button>`).join("");
  const bj=tanpa("jual"),na=bj.filter(o=>o.a).length;$("tab").innerHTML=Object.entries(JUAL).map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${st.jual===k}"><b>${l}</b><small>${rb(k===""?bj.length:k==="a"?na:bj.length-na)} listing</small></button>`).join("");
  const bi=tanpa("isi"),nb=bi.filter(o=>o.b).length;$("isi").innerHTML=Object.entries(ISI).map(([k,l])=>`<option value="${k}">${l} (${rb(k===""?bi.length:k==="b"?nb:bi.length-nb)})</option>`).join("");$("isi").value=st.isi;
- const n={};let lama=0;for(const o of tanpa("hari"))if(!o.a&&o.d<awal)lama++;else n[o.d]=(n[o.d]||0)+1;
- if(st.hari&&st.hari!=="lama")n[st.hari]??=0;n[kini]??=0;
- const op=d=>{const t=new Date(d+"T12:00:00+07:00").toLocaleDateString("id-ID",{...TZ,weekday:"long",day:"numeric",month:"short"});return `<option value="${d}">${d===kini?"Hari ini":t} (${rb(n[d])})</option>`}, ds=Object.keys(n).sort();
- $("hari").innerHTML='<option value="">Semua hari</option>'+ds.filter(d=>d>=kini).map(op).join("")+ds.filter(d=>d<kini).reverse().map(op).join("")+(lama||st.hari==="lama"?`<option value="lama">Lebih lama (${rb(lama)})</option>`:"");$("hari").value=st.hari;
+ const n={};let lama=0;for(const o of selainHari.filter(o=>st.status?!buka(o):buka(o)))if(!o.a&&o.d<awal)lama++;else n[o.d]=(n[o.d]||0)+1;
+ if(st.hari&&st.hari!=="lama"&&!lewat(st.hari))n[st.hari]??=0;n[kini]??=0;
+ const op=d=>{const t=new Date(d+"T12:00:00+07:00").toLocaleDateString("id-ID",{...TZ,weekday:"long",day:"numeric",month:"short"});return `<option value="${d}">${d===kini?"Hari ini":t} (${rb(n[d])})</option>`}, nt={};for(const o of selainHari)if(!buka(o)){const d=hariTutup(o);nt[d]=(nt[d]||0)+1}
+ const opT=d=>`<option value="x:${d}">${d===kini?"Hari ini":new Date(d+"T12:00:00+07:00").toLocaleDateString("id-ID",{...TZ,weekday:"long",day:"numeric",month:"short"})}, sudah tutup (${rb(nt[d]||0)})</option>`, ds=Object.keys(n).sort();
+ $("hari").innerHTML='<option value="">Semua hari</option>'+ds.filter(d=>d>=kini).map(op).join("")+`<optgroup label="Sudah tutup">${[0,1,2,3,4,5].map(i=>opT(geser(kini,-i))).join("")}</optgroup>`+(ds.some(d=>d<kini)||lama||st.hari==="lama"?`<optgroup label="${st.status?"Hari lain":"Harga tetap, hari dipasang"}">`:"")+ds.filter(d=>d<kini).reverse().map(op).join("")+(lama||st.hari==="lama"?`<option value="lama">Lebih lama (${rb(lama)})</option>`:"")+(ds.some(d=>d<kini)||lama||st.hari==="lama"?"</optgroup>":"");$("hari").value=st.hari;
  $("urut").value=st.urut;$("nf").hidden=st.src.length===3;$("nf").textContent=st.src.length;$("saring").setAttribute("aria-label",`Semua filter, ${st.src.length} dari 3 sumber dipilih`);bahasa();
- const bersih=x=>x.selectedOptions[0]?.textContent.replace(/ \([\d.]+\)$/,"")||"";$("bar2").textContent=[st.merek.map(k=>MEREK[k]).join(", ")||"Semua merek",st.isi?ISI[st.isi]:"",st.jual?JUAL[st.jual]:"",st.status?"Sudah tutup":"",st.hari?bersih($("hari")):"",st.src.length<3?st.src.map(k=>SRC[k]).join(", "):"",st.cari?`"${st.cari}"`:"",bersih($("urut"))].filter(Boolean).join(" · ");
- const hasil=inti.filter(o=>Object.values(F).every(f=>f(o))).sort(st.status&&st.urut==="dekat"?(a,b)=>(b.j||b.e)-(a.j||a.e):URUT[st.urut]||URUT.dekat);
- $("ket").textContent=$("bar1").textContent=rb(hasil.length)+" listing";$("ket2").textContent=!hasil.length?"Tidak ada yang cocok. Coba hari, merek, atau isi yang lain.":st.hari?"Lelang menurut hari tutup, harga tetap menurut hari dipasang.":"";$("ket2").hidden=!$("ket2").textContent;
+ const bersih=x=>x.selectedOptions[0]?.textContent.replace(/ \([\d.]+\)$/,"")||"";$("bar2").textContent=[st.merek.map(k=>MEREK[k]).join(", ")||"Semua merek",st.isi?ISI[st.isi]:"",st.jual?JUAL[st.jual]:"",st.status&&!lewat(st.hari)?"Sudah tutup":"",st.hari?bersih($("hari")):"",st.src.length<3?st.src.map(k=>SRC[k]).join(", "):"",st.cari?`"${st.cari}"`:"",bersih($("urut"))].filter(Boolean).join(" · ");
+ const hasil=inti.filter(o=>Object.values(F).every(f=>f(o))).sort(tutup&&st.urut==="dekat"?(a,b)=>(b.j||b.e)-(a.j||a.e):URUT[st.urut]||URUT.dekat);
+ $("ket").textContent=$("bar1").textContent=rb(hasil.length)+" listing";$("ket2").textContent=!hasil.length?"Tidak ada yang cocok. Coba hari, merek, atau isi yang lain.":lewat(st.hari)?"Lelang yang tutup dan harga tetap yang terjual di hari itu. Data dihapus setelah 5 hari.":st.hari?"Lelang menurut hari tutup, harga tetap menurut hari dipasang.":"";$("ket2").hidden=!$("ket2").textContent;
  $("daftar").innerHTML=hasil.slice(0,batas).map(kartu).join("");
  $("lagi").hidden=hasil.length<=batas;$("pakai").textContent=`Tampilkan ${rb(hasil.length)} listing`;tulis(KEY,st);
 }
-function favorit(){const f=fav.map(lot).filter(Boolean),h=fav.length-f.length;$("fav").innerHTML=f.map(kartuApa).join("");$("favk").textContent=(f.length?`${f.length} lot favorit`:"Belum ada favorit yang masih buka. Ketuk hati di foto untuk menyimpan lot.")+(h?` ${h} favorit lama sudah dihapus dari data.`:"")}
+function favorit(){const f=fav.map(lot).filter(Boolean),h=fav.length-f.length;$("fav").innerHTML=f.map(kartuApa).join("");$("favk").textContent=(f.length?`${f.length} lot favorit`:"Belum ada favorit. Ketuk hati di foto untuk menyimpan lot.")+(h?` ${h} favorit lama sudah dihapus dari data.`:"")}
 const bahasa=()=>{$("bhs").innerHTML=[["i","ID","Judul Indonesia"],["j","JP","Judul Jepang"]].map(([k,l,a])=>`<button type="button" data-v="${k}" aria-pressed="${st.bhs===k}" aria-label="${a}">${l}</button>`).join("")};
 // lot dari link yang tidak ada di data: hanya sumber dan nomornya yang diketahui
 const kartuLuar=o=>`<article class="luar"><a href="${esc(link(o))}" target="_blank" rel="noopener"><span class="foto">Foto belum tersedia${ikon(o.s)}</span><div class="data"><h2 class="j">${SRC[o.s]} ${esc(o.id)}</h2><p class="kecil">Tidak ada di data. Buka halaman aslinya untuk melihat harga.</p></div></a>${bin(o)}<div class="aksi">${salin(o)}<a class="t" href="${esc(link(o))}" target="_blank" rel="noopener" aria-label="Buka di ${SRC[o.s]}">${ic("keluar")}</a></div></article>`;
+// server Cloudflare: harga langsung, foto lengkap, dan favorit yang sama di semua perangkat
+async function server(jalur,isi,kode=hub?.kode){
+ let r;try{r=await fetch(SERVER+jalur,{method:isi?"POST":"GET",headers:{Authorization:"Bearer "+encodeURIComponent(kode),...(isi?{"Content-Type":"application/json"}:{})},body:isi&&JSON.stringify(isi),signal:AbortSignal.timeout(20000)})}catch{throw Error("Server belum bisa dihubungi.")}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(Error(j.pesan||"Server menjawab "+r.status),{status:r.status});return j}
+const ringkas=({x,d,foto,...o})=>o, antre=i=>{if(!hub)return;antrean[i]=(antrean[i]||0)+1;tulis(KQ,antrean);clearTimeout(jeda);jeda=setTimeout(()=>sinkron().catch(()=>{}),400)};let jeda,sedang=null;
+const sinkron=(gabung,kode)=>sedang=(sedang||Promise.resolve()).catch(()=>{}).then(async()=>{
+ const kirim={...antrean},ids=Object.keys(kirim).filter(i=>lot(i)||!fav.includes(i)&&!simpan[i]),ubah=ids.map(i=>({id:i,fav:fav.includes(i)?1:0,sim:simpan[i]?1:0,gabung:gabung?1:0,data:lot(i)?ringkas(lot(i)):{id:i,s:i[0]==="m"?"m":i[0]==="p"?"p":"y"}}));
+ let j;do j=await server("/koleksi",{ubah:ubah.splice(0,100)},kode);while(ubah.length);
+ for(const i in kirim)if(antrean[i]===kirim[i])delete antrean[i];tulis(KQ,antrean);
+ // yang berubah selagi menunggu jawaban tidak ditimpa
+ const tunda=i=>antrean[i],f=j.items.filter(o=>o.fav&&!tunda(o.id)),s=j.items.filter(o=>o.sim&&!tunda(o.id));
+ fav=[...fav.filter(tunda),...f.map(o=>o.id)];favD=Object.fromEntries([...Object.entries(favD).filter(([i])=>tunda(i)),...f.map(o=>[o.id,o.data])]);simpan=Object.fromEntries([...s.reverse().map(o=>[o.id,o.data]),...Object.entries(simpan).filter(([i])=>tunda(i))]);
+ tulis(KF,fav);tulis(KD,favD);tulis(KS,simpan);if(hub){hub.topik=j.topik;tulis(KH,hub)}tandai();if(layar!=="cari"&&$("lap").hidden)LAYAR[layar]();return j});
+function tandai(){document.querySelectorAll(".bin").forEach(x=>x.setAttribute("aria-pressed",fav.includes(x.dataset.f)));document.querySelectorAll(".sim").forEach(x=>{const i=x.dataset.b;x.setAttribute("aria-pressed",!!simpan[i]);x.hidden=!fav.includes(i)&&!simpan[i]})}
+async function ambil(o){const b=await server(`/lot?s=${o.s}&id=${o.id}`),{foto,...x}=b,lama=lot(o.id)||{};
+ if(x.k===-1&&lama.k!=null)delete x.k;if(lama.m?.length)delete x.m;
+ const isi={...ringkas(lama),...x};if(!x.jual&&x.a&&!x.z)delete isi.z;if(!x.j)delete isi.j;
+ if(peta.has(o.id)){const p=peta.get(o.id);delete p.z;delete p.j;Object.assign(p,isi,{d:tgl((isi.a?isi.e:isi.l)*1e3)})}else{luar[o.id]=isi;tulis(KL,luar)}
+ if(favD[o.id]){favD[o.id]=isi;tulis(KD,favD)}if(simpan[o.id]){simpan[o.id]=isi;tulis(KS,simpan)}if(favD[o.id]||simpan[o.id])antre(o.id);
+ return{o:peta.get(o.id)||isi,foto}}
+async function langsung(o,tekan){
+ if(!hub||o.s==="m"){if(tekan)pesan(hub?"Harga Mercari belum bisa diambil langsung. Cek halaman aslinya.":"Sambungkan server dulu di menu Favorit untuk mengambil harga langsung.");return}
+ const di=()=>location.hash==="#lot-"+o.id&&!$("lap").hidden;if(tekan)pesan("Mengambil harga terbaru…");
+ try{const b=await ambil(o);if(!di())return;$("hid").innerHTML=isiHarga(b.o);if(b.foto.length>1&&!$("rel")){$("gal").innerHTML=galeri(b.o,b.foto);pasangGaleri(b.foto.length)}if(tekan)pesan("Harga sudah yang terbaru.")}
+ catch(e){if(di()&&tekan)pesan(e.message)}}
+function lembarHub(t=""){$("hubj").textContent=hub?"Tersambung ke server":"Sambungkan HP dan laptop";
+ $("hubi").innerHTML=hub?`<div class="isi"><p class="kecil">Favorit dan Tersimpan sama di semua perangkat yang memakai kode yang sama.</p><p>Topik ntfy: <code>${esc(hub.topik)}</code></p><p class="kecil">Tambahkan topik ini di aplikasi ntfy. Notifikasi muncul 15 menit sebelum lelang favorit tutup. Jangan bagikan topiknya.</p><button type="button" data-h="salin">Salin topik</button><button type="button" class="utama" data-h="tes">Kirim notifikasi tes</button><button type="button" data-h="putus">Putuskan perangkat ini</button><p class="kecil" role="status">${esc(t)}</p></div>`
+ :`<form id="fh"><p class="kecil">Masukkan kode yang kamu pasang di Cloudflare. Harga langsung, foto lengkap, dan notifikasi ikut aktif.</p><input id="kode" type="password" autocomplete="current-password" aria-label="Kode" placeholder="Kode"><button class="utama">Sambungkan</button><p class="kecil" role="status">${esc(t)}</p></form>`}
+$("hubi").addEventListener("submit",async e=>{e.preventDefault();const kode=$("kode").value.trim();if(!kode)return;const s=$("hubi").querySelector("[role=status]");s.textContent="Menyambungkan…";
+ try{for(const i of [...fav,...Object.keys(simpan)])antrean[i]=1;const j=await sinkron(true,kode);hub={kode,topik:j.topik};tulis(KH,hub);favorit();lembarHub("Tersambung.")}catch(x){antrean={};tulis(KQ,antrean);s.textContent=x.message}});
+$("hubi").addEventListener("click",async e=>{const h=e.target.closest("[data-h]")?.dataset.h;if(!h)return;
+ if(h==="salin")salinTeks(hub.topik,"Topik disalin");else if(h==="putus"){hub=null;antrean={};localStorage.removeItem(KH);tulis(KQ,antrean);lembarHub("Perangkat ini sudah diputus. Favoritnya tetap ada di sini.")}
+ else try{await server("/tes",{});pesan("Terkirim. Cek aplikasi ntfy.")}catch(x){pesan(x.message)}});
 const lot=i=>peta.get(i)||simpan[i]||favD[i]||luar[i], kartuApa=o=>o.t?kartu(o):kartuLuar(o);
 function bacaLink(t){t=String(t).trim();let m;
  if(m=t.match(/auctions\.yahoo\.co\.jp\/(?:jp\/)?auction\/([a-z]?\d{6,})/i))return{s:"y",id:m[1].toLowerCase()};
@@ -231,7 +268,7 @@ function lembarLink(){const n=Object.keys(simpan);$("sub").innerHTML=[["cari","C
 function cariLink(){const v=$("il").value,o=bacaLink(v);hasilLink="";
  if(!v.trim())$("kl").textContent="Tempel link dulu.";
  else if(!o)$("kl").textContent="Link ini belum dikenali. Pakai link halaman lot dari Yahoo! Auctions, Mercari, atau PayPay Fleamarket.";
- else{hasilLink=o.id;if(!peta.has(o.id)){luar[o.id]=o;tulis(KL,luar)}riwayat=[o.id,...riwayat.filter(i=>i!==o.id)].slice(0,20);tulis(KR,riwayat);
+ else{hasilLink=o.id;if(!lot(o.id)){luar[o.id]=o;tulis(KL,luar)}riwayat=[o.id,...riwayat.filter(i=>i!==o.id)].slice(0,20);tulis(KR,riwayat);if(hub&&o.s!=="m"&&!peta.has(o.id)){$("kl").textContent="Mengambil data lot…";$("il").blur();lembarLink();ambil(o).then(()=>{$("kl").textContent="Ketemu."},x=>{$("kl").textContent=x.message}).finally(()=>{if(hasilLink===o.id)lembarLink()});return}
   $("kl").textContent=peta.has(o.id)?"Ketemu.":"Link dikenali, tapi lotnya tidak ada di data. Kamu tetap bisa menyimpannya ke favorit.";$("il").blur()}
  lembarLink()}
 const LAYAR={cari,favorit,link:lembarLink};
@@ -251,19 +288,21 @@ function pasangGaleri(n){const r=$("rel");if(!r||n<2)return;const L=()=>r.client
  const maju=d=>{rapikan();ke(Math.round(r.scrollLeft/L())+d,matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth")};
  $("gal").querySelectorAll("[data-g1]").forEach(b=>b.addEventListener("click",()=>maju(+b.dataset.g1)));
  r.addEventListener("keydown",e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();maju(d)}})}
-function detail(o){
- const T=o.t.normalize("NFKC"), m=T.match(/\b[0-9][0-9A-Z]{3}-[0-9A-Z]{4}\b/i)?.[0]||T.match(/\b(?:SB|SA|SR|SN|SK|SS|SP)[A-Z]{1,2}\d{3}\b/i)?.[0], mk=o.m.filter(k=>k!=="s")[0], q=encodeURIComponent(m?"Seiko "+m:mk?MEREK[mk]:"");
- const br=[["Jenis",o.a?"Lelang":"Harga tetap"],["Isi",o.b?borong(o):"Satuan"],["Merek di judul",o.m.map(k=>MEREK[k]).join(", ")]];
+function isiHarga(o){
+ const br=[["Jenis",o.a?"Lelang":"Harga tetap"],["Isi",o.b?borong(o):"Satuan"],["Merek di judul",(o.m||[]).map(k=>MEREK[k]).join(", ")||"Tidak dikenali"]];
  if(o.a)br.unshift(["Sisa waktu",hitung(o)],["Tutup (WIB)",waktu(o.e*1e3)],["Jumlah bid",Number(o.n||0)]);else br.unshift(["Dipasang (WIB)",waktu(o.l*1e3)]);if(o.bn)br.unshift(["Beli langsung",yen(o.bn)]);
+ return `${harga(o)}<p>${ongkir(o.k)}</p><p class="kecil">${o.j?"Sudah terjual. ":""}${o.a&&!buka(o)?(o.z?"Harga akhir, dicek":"Harga terakhir tercatat"):"Harga per"} ${waktu(o.c?o.c*1e3:o.v?o.v*1e3:AT)} WIB</p>
+<dl>${br.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`}
+function detail(o){
+ const T=o.t.normalize("NFKC"), m=o.m?.includes("s")&&(T.match(/\b[0-9][0-9A-Z]{3}-[0-9A-Z]{4}\b/i)?.[0]||T.match(/\b(?:SB|SA|SR|SN|SK|SS|SP)[A-Z]{1,2}\d{3}\b/i)?.[0]), mk=(o.m||[]).filter(k=>k!=="s")[0], q=encodeURIComponent(m?"Seiko "+m:mk?MEREK[mk]:"");
  $("det").innerHTML=`<div class="atas"><button class="kotak" id="balik" type="button" aria-label="Kembali">${ic("kiri")}</button>${ikon(o.s)}<div class="kan">${bin(o)}</div></div>
-<div class="det"><div id="gal">${galeri(o)}</div><div>${st.bhs==="j"?`<h2 lang="ja">${esc(o.t)}</h2><p class="kecil" style="margin-top:6px">${esc(o.i)}</p>`:`<h2>${esc(o.i)}</h2><p class="kecil" lang="ja" style="margin-top:6px">${esc(o.t)}</p>`}${harga(o)}<p>${ongkir(o.k)}</p><p class="kecil">${o.j?"Sudah terjual. ":""}${o.a&&!buka(o)?(o.z?"Harga akhir, dicek":"Harga terakhir tercatat"):"Harga per"} ${waktu(o.c?o.c*1e3:o.v?o.v*1e3:AT)} WIB</p>
-<dl>${br.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>
+<div class="det"><div id="gal">${galeri(o)}</div><div>${st.bhs==="j"?`<h2 lang="ja">${esc(o.t)}</h2><p class="kecil" style="margin-top:6px">${esc(o.i)}</p>`:`<h2>${esc(o.i)}</h2><p class="kecil" lang="ja" style="margin-top:6px">${esc(o.t)}</p>`}<div id="hid">${isiHarga(o)}</div>
 <h3>Cek harga pasar</h3><div class="cek">${q?`<a class="t" target="_blank" rel="noopener" href="https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1">eBay Sold</a><a class="t" target="_blank" rel="noopener" href="https://www.chrono24.com/search/index.htm?query=${q}">Chrono24</a>`:""}<a class="t" target="_blank" rel="noopener" href="https://lens.google.com/uploadbyurl?url=${encodeURIComponent(alamatFoto(o,0))}">Google Lens</a></div><p class="kecil">${m?`Dicari dengan kode ${esc(m)}.`:mk?`Kode model tidak ada di judul, jadi dicari dengan nama ${MEREK[mk]} saja.`:"Kode model tidak ada di judul, jadi cari lewat foto dulu."}</p>
 <div class="beli"><button type="button" class="t segar" aria-label="Perbarui harga">${ic("segar")}</button>${salin(o)}<a class="t utama" target="_blank" rel="noopener" href="${esc(link(o))}">${ic("keluar")}Buka di ${SRC[o.s]}</a></div></div></div>`;
 }
 function rute(){
  const h=location.hash.slice(1), o=h.startsWith("lot-")&&lot(h.slice(4)), terbuka=!$("lap").hidden;
- if(o?.t){fokus??=document.activeElement;detail(o);$("lap").hidden=false;$("lap").scrollTop=0;fotoLengkap(o);document.body.classList.add("kunci");$("balik").focus({preventScroll:true});if(!$("daftar").children.length)cari()}
+ if(o?.t){fokus??=document.activeElement;detail(o);$("lap").hidden=false;$("lap").scrollTop=0;fotoLengkap(o);langsung(o);document.body.classList.add("kunci");$("balik").focus({preventScroll:true});if(!$("daftar").children.length)cari()}
  else{const v=h==="favorit"||h==="link"?h:"cari",pindah=v!==layar;layar=v;$("lap").hidden=true;document.body.classList.remove("kunci");$("v-cari").hidden=v!=="cari";$("v-favorit").hidden=v!=="favorit";$("v-link").hidden=v!=="link";if(!terbuka||pindah||v!=="cari")LAYAR[v]();if(pindah&&!terbuka)scrollTo(0,0);if(terbuka)fokus?.focus?.({preventScroll:true});fokus=null}
  bilah();$("nav").innerHTML=[["cari","lup","Cari"],["favorit","hati","Favorit"],["link","rantai","Link"]].map(([k,i,l])=>`<button type="button" data-n="${k}" aria-pressed="${k===layar}">${ic(i)}${l}</button>`).join("");
 }
@@ -277,18 +316,17 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(b.dataset.f||b.dataset.b){const i=b.dataset.f||b.dataset.b;
   if(b.dataset.f){fav=fav.includes(i)?fav.filter(x=>x!==i):[i,...fav];tulis(KF,fav);if(fav.includes(i)){const {x,...o}=lot(i);favD[i]=o}else delete favD[i];tulis(KD,favD)}
   else if(simpan[i]){delete simpan[i];tulis(KS,simpan);pesan("Dihapus dari Tersimpan")}else{const {x,...o}=lot(i);simpan[i]=o;tulis(KS,simpan);pesan("Tersimpan. Lihat di menu Link.")}
-  document.querySelectorAll(".bin").forEach(x=>{if(x.dataset.f===i)x.setAttribute("aria-pressed",fav.includes(i))});
-  document.querySelectorAll(".sim").forEach(x=>{if(x.dataset.b===i){x.setAttribute("aria-pressed",!!simpan[i]);x.hidden=!fav.includes(i)&&!simpan[i]}});
+  antre(i);tandai();
   if(layar!=="cari"&&$("lap").hidden)LAYAR[layar]()}
  else if(b.dataset.s)salinLink(lot(b.dataset.s));
  else if(b.dataset.n)pergi(b.dataset.n);
  else if(b.id==="balik"){if(masuk)history.back();else pergi(layar)}
- else if(b.classList.contains("segar"))segarkan(true)});
+ else if(b.classList.contains("segar")){const o=!$("lap").hidden&&lot(location.hash.slice(5));if(o)langsung(o,true);else segarkan(true)}});
 addEventListener("hashchange",()=>{masuk=true;rute()});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("lap").hidden)$("balik").click()});
 const grup=(id,f)=>$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const x=$(id).scrollLeft,{v,g}=b.dataset;f(v,g);ulangi();if(id==="grp")saringan();$(id).scrollLeft=x;[...$(id).querySelectorAll("button")].find(c=>c.dataset.v===v&&c.dataset.g===g)?.focus({preventScroll:true})});
 grup("merek",v=>{st.merek=v?tukar(st.merek,v):[]});grup("tab",v=>{st.jual=v});
-grup("grp",(v,g)=>{if(g==="src")st.src=tukar(st.src,v).length?tukar(st.src,v):[v];else if(g==="merek")st.merek=v?tukar(st.merek,v):[];else st[g]=v});
+grup("grp",(v,g)=>{if(g==="src")st.src=tukar(st.src,v).length?tukar(st.src,v):[v];else if(g==="merek")st.merek=v?tukar(st.merek,v):[];else{st[g]=v;if(g==="status"&&lewat(st.hari))st.hari=""}});
 $("grp").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;st[k]=e.target.value;ulangi();saringan();$("grp").querySelector(`[data-k="${k}"]`).focus()});
 const bukaFilter=()=>{saringan();sebelumFilter=JSON.stringify(st);$("dlg").showModal();$("dlg").scrollTop=0};let sebelumFilter="";
 $("ubah").addEventListener("click",bukaFilter);$("naik").addEventListener("click",()=>scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"}));
@@ -297,7 +335,8 @@ $("dlg").addEventListener("close",()=>{if(JSON.stringify(st)!==sebelumFilter&&la
 const bilah=()=>$("bar").classList.toggle("ada",layar==="cari"&&$("hasil").getBoundingClientRect().bottom<90);
 addEventListener("scroll",bilah,{passive:true});
 $("bhs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.bhs=b.dataset.v;cari();if(layar!=="cari")LAYAR[layar]();$("bhs").querySelector("[aria-pressed=true]").focus()});
-async function salinLink(o){const u=link(o);let ok=false;try{await navigator.clipboard.writeText(u);ok=true}catch{const t=document.createElement("textarea");t.value=u;t.style.cssText="position:fixed;top:0;opacity:0";document.body.append(t);t.select();try{ok=document.execCommand("copy")}catch{}t.remove()}pesan(ok?"Link disalin":"Browser menolak menyalin. Linknya: "+u)}
+const salinLink=o=>salinTeks(link(o),"Link disalin");
+async function salinTeks(u,sukses){let ok=false;try{await navigator.clipboard.writeText(u);ok=true}catch{const t=document.createElement("textarea");t.value=u;t.style.cssText="position:fixed;top:0;opacity:0";document.body.append(t);t.select();try{ok=document.execCommand("copy")}catch{}t.remove()}pesan(ok?sukses:"Browser menolak menyalin: "+u)}
 for(const k of ["isi","hari","urut"])$(k).addEventListener("change",e=>{st[k]=e.target.value;ulangi()});
 $("saring").addEventListener("click",bukaFilter);$("pakai").addEventListener("click",()=>$("dlg").close());
 $("ulang").addEventListener("click",()=>{st={...AWAL,bhs:st.bhs};$("cari").value="";ulangi();saringan()});
@@ -313,11 +352,11 @@ setInterval(()=>{if(!document.hidden)document.querySelectorAll("[data-e]").forEa
 async function segarkan(tekan){
  try{const r=await fetch("data.json?t="+Math.floor(Date.now()/3e4),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json(),sama=+AT===j.at*1e3;
   if(sama){if(tekan)pesan(`Belum ada data yang lebih baru dari ${waktu(AT)} WIB.`);return}
-  AT=new Date(j.at*1e3);Object.assign(MEREK,j.merek);data=j.items.map(o=>({...o,d:tgl((o.a?o.e:o.l)*1e3),x:(o.id+" "+o.t+" "+o.i).normalize("NFKC").toLowerCase()}));peta=new Map(data.map(o=>[o.id,o]));
+  AT=new Date(j.at*1e3);Object.assign(MEREK,j.merek);data=j.items.map(o=>({...o,d:tgl((o.a?o.e:o.l)*1e3),x:(o.id+" "+o.t+" "+o.i).normalize("NFKC").toLowerCase()}));peta=new Map(data.map(o=>[o.id,o]));for(const o of data){const b=favD[o.id]||simpan[o.id];if(b?.c>j.at&&b.t)Object.assign(o,b,{d:tgl((b.a?b.e:b.l)*1e3)})}
   for(const k in MEREK)wajah[k]=data.filter(o=>!o.b&&(o.f||o.s==="m")&&o.m.length===1&&o.m[0]===k&&buka(o)).sort((a,b)=>(b.n||0)-(a.n||0))[0];
-  st.merek=st.merek.filter(k=>MEREK[k]);if(st.hari&&st.hari!=="lama"&&!data.some(o=>o.d===st.hari&&buka(o)))st.hari="";
+  st.merek=st.merek.filter(k=>MEREK[k]);if(lewat(st.hari)){if(st.hari.slice(2)<geser(tgl(Date.now()),-5))st.hari=""}else if(st.hari&&st.hari!=="lama"&&!data.some(o=>o.d===st.hari&&buka(o)))st.hari="";
   const batasFav=Date.now()/1e3-30*86400;
-  for(const i of fav){const b=peta.get(i);if(b){const {x,...o}=b;favD[i]=o}const o=favD[i],akhir=o&&(o.a?o.e:o.j);if(akhir&&akhir<batasFav){delete favD[i];fav=fav.filter(f=>f!==i)}}
+  for(const i of fav){const b=peta.get(i),lamaF=favD[i];if(b){const {x,...o}=b;favD[i]=o}const o=favD[i],akhir=o&&(o.a?o.e:o.j);if(akhir&&akhir<batasFav){delete favD[i];fav=fav.filter(f=>f!==i);antre(i)}else if(b&&lamaF&&(lamaF.e!==b.e||lamaF.j!==b.j))antre(i)}
   for(const i in simpan){const b=peta.get(i);if(b){const {x,...o}=b;simpan[i]=o}}
   tulis(KF,fav);tulis(KD,favD);tulis(KS,simpan);
   $("info").textContent=`Data ${waktu(AT)} WIB`;
@@ -325,8 +364,8 @@ async function segarkan(tekan){
   if(tekan)pesan(`Data diperbarui ke ${waktu(AT)} WIB.`)
  }catch(e){console.error(e);if(!data.length)$("info").textContent="Data gagal dimuat. Tekan tombol perbarui untuk mencoba lagi.";else if(tekan)pesan("Data terbaru gagal diambil. Coba lagi sebentar lagi.")}
 }
-segarkan();
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-AT>18e5)segarkan()});
+lembarHub();segarkan().then(()=>hub&&sinkron().catch(x=>{if(x.status===401)pesan("Kode server sudah berubah. Sambungkan lagi di menu Favorit.")}));
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(Date.now()-AT>18e5)segarkan();if(hub)sinkron().catch(()=>{})});
 }
 </script>
 </body>

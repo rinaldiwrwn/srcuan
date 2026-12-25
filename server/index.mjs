@@ -1,0 +1,105 @@
+// Server srcuan: harga langsung, foto lengkap, favorit dan simpanan antarperangkat, serta notifikasi 15 menit sebelum tutup.
+import { rinci } from "../data/rinci.mjs";
+import { terjemah } from "../data/terjemah.mjs";
+import { borongan, jumlah } from "../data/judul.mjs";
+import merek from "../data/merek.json" with { type: "json" };
+
+const ASAL = ["https://rinaldiwrwn.github.io"], HARI = 86400, detik = () => Math.floor(Date.now() / 1000);
+const pola = Object.entries(merek).map(([k, m]) => [k, new RegExp(m.cocok, "i")]);
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""), teks = new TextEncoder();
+const kunci = async (kode, isi) => hex(await crypto.subtle.sign("HMAC", await crypto.subtle.importKey("raw", teks.encode(kode), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), teks.encode(isi)));
+const topik = async env => "jam-" + (await kunci(env.KODE, "topik ntfy")).slice(0, 24);
+const idSah = id => typeof id === "string" && /^[0-9A-Za-z]{5,40}$/.test(id);
+
+// fav/sim 1 bila ditandai; e tutup; j terjual; ft kapan difavoritkan; nt 1 bila notifikasi sudah terkirim; ck terakhir dicek
+let siap;
+const db = env => siap ??= env.DB.prepare("CREATE TABLE IF NOT EXISTS lot (id TEXT PRIMARY KEY, s TEXT NOT NULL, fav INTEGER NOT NULL, sim INTEGER NOT NULL, a INTEGER NOT NULL, e INTEGER NOT NULL, j INTEGER NOT NULL, ft INTEGER NOT NULL, nt INTEGER NOT NULL DEFAULT 0, ck INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL)").run().catch(x => { siap = undefined; throw x; });
+
+export async function lengkap(s, id) {
+  const o = await rinci(s, id);
+  if (!o) return null;
+  const { jual, ...x } = o, now = detik(), t = x.t.normalize("NFKC");
+  x.m = pola.filter(([, r]) => r.test(t)).map(([k]) => k); x.i = terjemah(x.t); x.b = borongan(x.t) ? 1 : 0; x.c = now;
+  if (x.b) x.q = jumlah(x.t) ?? undefined;
+  if (jual) { if (x.a) x.z = 1; else x.j = now; }
+  return x;
+}
+
+async function koleksi(env, ubah) {
+  await db(env);
+  const now = detik(), perintah = [];
+  ubah.forEach((u, n) => {
+    if (!idSah(u?.id) || !["y", "m", "p"].includes(u.data?.s) || u.data.id !== u.id) return;
+    const data = JSON.stringify(u.data), pilih = u.gabung ? "max(lot.$,excluded.$)" : "excluded.$", v = [u.fav ? 1 : 0, u.sim ? 1 : 0];
+    if (data.length > 4000) return;
+    perintah.push(env.DB.prepare(`INSERT INTO lot (id,s,fav,sim,a,e,j,ft,data) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9) ON CONFLICT(id) DO UPDATE SET
+      nt=CASE WHEN lot.fav=0 OR excluded.e>lot.e+3600 THEN 0 ELSE lot.nt END, ft=CASE WHEN lot.fav=1 THEN lot.ft ELSE excluded.ft END,
+      fav=${pilih.replaceAll("$", "fav")}, sim=${pilih.replaceAll("$", "sim")},
+      a=CASE WHEN excluded.data LIKE '%"t":%' THEN excluded.a ELSE lot.a END, e=CASE WHEN excluded.data LIKE '%"t":%' THEN excluded.e ELSE lot.e END,
+      j=CASE WHEN excluded.data LIKE '%"t":%' THEN excluded.j ELSE lot.j END, data=CASE WHEN excluded.data LIKE '%"t":%' THEN excluded.data ELSE lot.data END`)
+      .bind(u.id, u.data.s, ...v, u.data.a ? 1 : 0, Number(u.data.e) || 0, Number(u.data.j) || 0, now * 1000 - n, data));
+  });
+  perintah.push(env.DB.prepare("DELETE FROM lot WHERE fav=0 AND sim=0"), env.DB.prepare("SELECT id,fav,sim,data FROM lot ORDER BY ft DESC"));
+  return (await env.DB.batch(perintah)).at(-1).results.map(r => ({ id: r.id, fav: r.fav, sim: r.sim, data: JSON.parse(r.data) }));
+}
+
+const jam = e => new Date(e * 1000).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
+const alamat = o => o.s === "y" ? "https://auctions.yahoo.co.jp/jp/auction/" + o.id : o.s === "p" ? "https://paypayfleamarket.yahoo.co.jp/item/" + o.id : "https://jp.mercari.com/item/" + o.id;
+async function kirim(env, isi) {
+  const r = await fetch("https://ntfy.sh/", { method: "POST", headers: { "Content-Type": "application/json", ...(env.NTFY_TOKEN ? { Authorization: "Bearer " + env.NTFY_TOKEN } : {}) }, body: JSON.stringify({ topic: await topik(env), ...isi }) });
+  if (!r.ok) throw Error("ntfy HTTP " + r.status);
+}
+const perbarui = (env, o) => env.DB.prepare("UPDATE lot SET nt=CASE WHEN ?2>e+3600 THEN 0 ELSE nt END, e=?2, a=?3, j=?4, ck=?5, data=?6 WHERE id=?1").bind(o.id, o.e || 0, o.a ? 1 : 0, o.j || 0, detik(), JSON.stringify(o)).run();
+const segarkan = async (env, r) => { // null bila gagal, supaya data tercatat tetap dipakai
+  try { const x = await lengkap(r.s, r.id); if (!x) return null; const { foto, ...o } = x; await perbarui(env, o); return o; } catch (x) { console.error(r.id, x.message); return null; }
+};
+
+export async function tiapMenit(env, now = detik()) {
+  await db(env);
+  const { results } = await env.DB.prepare("SELECT id,s,data FROM lot WHERE fav=1 AND a=1 AND nt=0 AND e>?1 AND e<=?1+900 ORDER BY e LIMIT 8").bind(now).all();
+  for (const r of results) {
+    const baru = r.s === "y" ? await segarkan(env, r) : null, o = baru || JSON.parse(r.data);
+    if (o.z || o.e <= now || o.e > now + 900) continue; // ditutup lebih awal, atau waktunya mundur
+    try {
+      await kirim(env, { title: `Tutup ${Math.ceil((o.e - now) / 60)} menit lagi (${jam(o.e)} WIB)`, message: `${o.i || o.t || o.id}\n¥${Number(o.p || 0).toLocaleString("id-ID")}, ${o.n || 0} bid${baru ? "" : " (harga terakhir tercatat)"}`, click: alamat(o), tags: ["hourglass_flowing_sand"], priority: 4 });
+      await env.DB.prepare("UPDATE lot SET nt=1 WHERE id=?").bind(r.id).run();
+    } catch (x) { console.error(r.id, x.message); } // belum ditandai, jadi dicoba lagi menit berikutnya
+  }
+  if (now % 600 < 60) { // tiap 10 menit: catat harga akhir, dan temukan lelang yang dipasang ulang dengan nomor yang sama
+    const t = await env.DB.prepare("SELECT id,s FROM lot WHERE s='y' AND a=1 AND e<?1 AND e>?1-?2 AND ck<?1-21600 ORDER BY ck LIMIT 5").bind(now, 3 * HARI).all();
+    for (const r of t.results) if (!await segarkan(env, r)) await env.DB.prepare("UPDATE lot SET ck=? WHERE id=?").bind(now, r.id).run();
+    await env.DB.batch([env.DB.prepare("UPDATE lot SET fav=0 WHERE (a=1 AND e>0 AND e<?1) OR (a=0 AND j>0 AND j<?1)").bind(now - 30 * HARI), env.DB.prepare("DELETE FROM lot WHERE fav=0 AND sim=0")]);
+  }
+}
+
+async function jawab(req, env) {
+  const u = new URL(req.url);
+  if (!env.KODE || env.KODE.length < 12) return [503, { pesan: "KODE belum dipasang di Cloudflare, atau kurang dari 12 huruf." }];
+  const kode = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
+  if (await kunci("banding", decodeURIComponent(kode)) !== await kunci("banding", env.KODE)) return [401, { pesan: "Kode salah." }];
+  const jalur = req.method + " " + u.pathname;
+  if (jalur === "GET /lot") {
+    const s = u.searchParams.get("s"), id = u.searchParams.get("id");
+    if (!["y", "p"].includes(s) || !idSah(id)) return [400, { pesan: "Lot tidak dikenali." }];
+    const o = await lengkap(s, id);
+    return o ? [200, o] : [404, { pesan: "Lot sudah tidak ada di situsnya." }];
+  }
+  if (jalur === "POST /koleksi") {
+    const { ubah = [] } = await req.json();
+    if (!Array.isArray(ubah) || ubah.length > 100) return [400, { pesan: "Terlalu banyak perubahan." }];
+    return [200, { items: await koleksi(env, ubah), topik: await topik(env) }];
+  }
+  if (jalur === "POST /tes") { await kirim(env, { title: "Notifikasi tersambung", message: "Favorit yang mau tutup akan muncul di sini, 15 menit sebelumnya.", tags: ["white_check_mark"] }); return [200, { ok: 1 }]; }
+  return [404, { pesan: "Tidak ada." }];
+}
+
+export default {
+  async fetch(req, env) {
+    const asal = req.headers.get("Origin"), h = { Vary: "Origin", "Cache-Control": "no-store", ...(ASAL.includes(asal) ? { "Access-Control-Allow-Origin": asal, "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400" } : {}) };
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+    if (new URL(req.url).pathname === "/") return new Response("Server srcuan jalan." + (env.KODE?.length >= 12 ? "" : " KODE belum dipasang."), { headers: h });
+    let r; try { r = await jawab(req, env); } catch (x) { console.error(x); r = [502, { pesan: x.message }]; }
+    return Response.json(r[1], { status: r[0], headers: h });
+  },
+  async scheduled(_, env) { await tiapMenit(env); },
+};
