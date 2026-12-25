@@ -111,6 +111,9 @@ nav{grid-template-columns:repeat(3,1fr)!important}
 #zoom button{position:absolute;width:46px;height:46px;border-radius:50%;background:#1f282cd9;color:#fff;display:grid;place-items:center;z-index:2;box-shadow:none}#zt{top:calc(14px + env(safe-area-inset-top));right:14px;font-size:24px;line-height:1}#za{left:12px;top:calc(50% - 23px)}#zb{right:12px;top:calc(50% - 23px)}#zb svg{rotate:180deg}#zoom.besar #za,#zoom.besar #zb,#zoom.satu #za,#zoom.satu #zb{display:none}
 #zh{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;translate:-50%;background:#1f282cd9;color:#fff;border-radius:12px;padding:6px 14px;font-weight:700;z-index:2;pointer-events:none}
 #hub{margin-top:26px;background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:4px 16px}#hub summary{padding:12px 0;font-weight:700}#hub form,#hub .isi{padding-bottom:16px;display:grid;gap:10px}#hub input{height:50px;border:1px solid #0003;border-radius:14px;padding:0 14px;font-size:16px;width:100%;background:none;color:inherit}#hub button{height:48px;font-weight:700}#hub code{overflow-wrap:anywhere;font-weight:700}
+/* laptop: foto setinggi layar, tombol aksi di bawah harga supaya tidak menutupi isi */
+@media(min-width:1000px){.lap .w{max-width:1400px;padding-inline:28px}.det{--ft:min(calc(100dvh - 104px),58vw);grid-template-columns:var(--ft) minmax(0,1fr);gap:36px;align-items:start}#gal{position:sticky;top:16px}#gal .gal,#gal>.foto{width:100%}
+.det>div:last-child{display:flex;flex-direction:column}#hid{display:contents}#hid>dl{order:2;margin:0 0 20px}.det>div:last-child>.beli{order:1;position:static;margin:16px 0}.det>div:last-child>h3,.det>div:last-child>.cek,.det>div:last-child>.cek~p{order:3}.det h2{font-size:22px}}
 </style>
 </head>
 <body>
