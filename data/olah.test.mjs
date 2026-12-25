@@ -1,0 +1,28 @@
+import test from "node:test"; import assert from "node:assert/strict";
+import { gabung, perluDicek, catat, sukuCadang, borongan } from "./olah.mjs";
+const H = 86400, now = 1e9, L = (id, x) => ({ id, s: "y", a: 1, e: now + 10, p: 1, ...x });
+test("lelang dihapus 5 hari setelah tutup", () => {
+  const r = gabung(new Map(), [L("a", { e: now - 4.9 * H }), L("b", { e: now - 5.1 * H }), L("c")], now).map(o => o.id);
+  assert.deepEqual(r, ["a", "c"]);
+});
+test("harga tetap dihapus 5 hari setelah terjual atau terakhir terlihat", () => {
+  const T = (id, x) => L(id, { a: 0, e: undefined, ...x });
+  const r = gabung(new Map(), [T("a", { j: now - 4 * H, v: now - 9 * H }), T("b", { j: now - 6 * H }), T("c", { v: now - 6 * H }), T("d", {})], now).map(o => o.id);
+  assert.deepEqual(r, ["a", "d"]);
+});
+test("data baru menang, dan sumber yang gagal tidak dihitung hilang", () => {
+  const r = gabung(new Map([["a", L("a", { p: 9 })]]), [L("a", { v: 5, p: 1 }), L("b", { a: 0, v: now - 9 * H })], now, new Set(["y"]));
+  assert.equal(r[0].p, 9); assert.equal(r[0].v, undefined); assert.equal(r[1].v, now);
+});
+test("harga akhir lelang dicatat sekali; yang diperpanjang dicek lagi", () => {
+  const a = L("a", { e: now - 5, v: now }), b = L("b", { e: now - 5, v: now });
+  assert.equal(perluDicek([a, b], now, "y", 9).length, 2);
+  catat(a, { p: 500, n: 7, e: now - 5, jual: true }, now); catat(b, { p: 300, n: 3, e: now + 300, jual: false }, now);
+  assert.deepEqual([a.p, a.n, a.z, b.p, b.e, b.z], [500, 7, 1, 300, now + 300, undefined]);
+  assert.equal(perluDicek([a, b], now, "y", 9).length, 0);
+});
+test("suku cadang dibuang, lot jam utuh untuk diambil part-nya tetap", () => {
+  assert.ok(sukuCadang("HB6192 SEIKO パーツ まとめて 351236")); assert.ok(sukuCadang("ジュベニア 純正尾錠 ゴールド 15mm用"));
+  assert.ok(!sukuCadang("腕時計 まとめ売り 27本 セット SEIKO 他 パーツ取り")); assert.ok(!sukuCadang("【1円〜】ジャンク腕時計16点まとめ セイコー 部品取り"));
+  assert.ok(borongan("SEIKO 腕時計 5本セット")); assert.ok(!borongan("SEIKO 腕時計"));
+});

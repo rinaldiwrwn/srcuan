@@ -1,0 +1,9 @@
+{
+  "s": { "nama": "Seiko", "cocok": "seiko|セイコー",
+    "yahoo": [["SEIKO まとめ", { "s1": "end", "o1": "a" }, 13], ["SEIKO", { "s1": "bids", "o1": "a" }, 6], ["SEIKO", { "s1": "end", "o1": "a", "fixed": "1" }, 6], ["SEIKO", { "s1": "new", "o1": "d", "fixed": "1" }, 2]],
+    "mercari": [["SEIKO 腕時計", 5], ["SEIKO まとめ 腕時計", 4]], "paypay": [["SEIKO 腕時計", 5], ["SEIKO まとめ", 3]] },
+  "f": { "nama": "Favre Leuba", "cocok": "favre|ファーブル[ ・=-]?ル?ーバ",
+    "yahoo": [["Favre Leuba", {}, 2], ["ファーブルルーバ", {}, 1]], "mercari": [["Favre Leuba", 1], ["ファーブルルーバ", 1]], "paypay": [["Favre Leuba", 1], ["ファーブルルーバ", 1]] },
+  "j": { "nama": "Juvenia", "cocok": "juvenia|ジュ[ベべ]ニア|ジュヴェニア",
+    "yahoo": [["JUVENIA", {}, 2], ["ジュベニア", {}, 2]], "mercari": [["JUVENIA", 2], ["ジュベニア 時計", 2]], "paypay": [["JUVENIA", 1], ["ジュベニア", 1]] }
+}
