@@ -24,14 +24,14 @@ test("harga akhir lelang dicatat sekali; yang diperpanjang dicek lagi", () => {
 test("suku cadang dibuang, lot jam utuh untuk diambil part-nya tetap", () => {
   assert.ok(sukuCadang("HB6192 SEIKO パーツ まとめて 351236")); assert.ok(sukuCadang("ジュベニア 純正尾錠 ゴールド 15mm用"));
   assert.ok(!sukuCadang("腕時計 まとめ売り 27本 セット SEIKO 他 パーツ取り")); assert.ok(!sukuCadang("【1円〜】ジャンク腕時計16点まとめ セイコー 部品取り"));
-  for (const t of ["稀少・時計広告！1957年シーマ時計広告/Cyma Navystar/Watch/R", "ボーム＆メルシエ 腕時計用 取扱い説明書 #1988", "ORIS☆オリス 純正 ベルト バンド 美品 こげ茶☆", "ENICAR エニカ リューズ SS 2個 新品10"]) assert.ok(sukuCadang(t), t);
-  for (const t of ["CYMA スモセコ 電池交換済 純正革ベルト", "ORIS 腕時計 自動巻き 箱 取扱い説明書 付属", "ENICAR 手巻き 新品ベルト 18mm 稼働品", "Mondia 自動巻き 風防キズ"]) assert.ok(!sukuCadang(t), t);
+  for (const t of ["稀少・時計広告！1957年シーマ時計広告/Cyma Navystar/Watch/R", "ボーム＆メルシエ 腕時計用 取扱い説明書 #1988", "ORIS☆オリス 純正 ベルト バンド 美品 こげ茶☆", "ENICAR エニカ リューズ SS 2個 新品10", "OMEGA オメガ Ω クロス ハンカチ クリーニング 時計 拭き", "ロレックス オメガ ホイヤー 腕時計王", "オメガ シーマスター オリジナル裏蓋35ミリ時計用。"]) assert.ok(sukuCadang(t), t);
+  for (const t of ["CYMA スモセコ 電池交換済 純正革ベルト", "ORIS 腕時計 自動巻き 箱 取扱い説明書 付属", "ENICAR 手巻き 新品ベルト 18mm 稼働品", "Mondia 自動巻き 風防キズ", "LONGINES 手巻き 腕時計 裏蓋刻印あり ラグ幅18mm", "OMEGA デビル 自動巻 非売品ケース付", "OMEGA DE VILLE ゴールド文字盤 コマ5個付き", "SEIKO LUKIA ルキア 白文字盤 裏蓋鏡"]) assert.ok(!sukuCadang(t), t);
   assert.ok(borongan("SEIKO 腕時計 5本セット")); assert.ok(!borongan("SEIKO 腕時計"));
 });
 import { pembacaMerek } from "./judul.mjs"; import { readFileSync } from "node:fs";
 test("merek dikenali tanpa tercampur", () => {
   const k = pembacaMerek(JSON.parse(readFileSync(new URL("merek.json", import.meta.url))));
-  const uji = [["TAG HEUER プロフェッショナル", 0, []], ["TAG HEUER 他 まとめ", 1, ["heuer"]], ["HEUER カレラ 手巻き", 0, ["heuer"]], ["OMEGA GENEVE 手巻き", 0, []], ["GENEVE 17石 手巻き", 0, ["geneve"]], ["FAVRE-LEUBA GENEVE", 0, ["f"]],
-    ["ユニバーサル ジュネーブ ポールルーター", 0, ["universal"]], ["オメガ シーマスター", 0, []], ["CYMA シーマ 手巻き", 0, ["cyma"]], ["ETERNAL 腕時計", 0, []], ["SEIKO LE VENT ルヴァン", 0, ["s", "levent"]], ["ORIS オリス ポインターデイト", 0, ["oris"]], ["CORUM モンセルヴァン", 0, ["corum"]], ["mondiale GINZA", 0, []]];
+  const uji = [["TAG HEUER プロフェッショナル", 0, []], ["TAG HEUER 他 まとめ", 1, ["heuer"]], ["HEUER カレラ 手巻き", 0, ["heuer"]], ["OMEGA GENEVE 手巻き", 0, ["omega"]], ["OMEGA × SWATCH MoonSwatch", 0, []], ["LONGINES-WITTNAUER 手巻き", 0, ["longines", "wittnauer"]], ["GENEVE 17石 手巻き", 0, ["geneve"]], ["FAVRE-LEUBA GENEVE", 0, ["f"]],
+    ["ユニバーサル ジュネーブ ポールルーター", 0, ["universal"]], ["オメガ シーマスター", 0, ["omega"]], ["CYMA シーマ 手巻き", 0, ["cyma"]], ["ETERNAL 腕時計", 0, []], ["SEIKO LE VENT ルヴァン", 0, ["s", "levent"]], ["ORIS オリス ポインターデイト", 0, ["oris"]], ["CORUM モンセルヴァン", 0, ["corum"]], ["mondiale GINZA", 0, []]];
   for (const [t, b, m] of uji) assert.deepEqual(k(t, b).sort(), m.sort(), t);
 });
