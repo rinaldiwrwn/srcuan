@@ -112,7 +112,11 @@ nav{grid-template-columns:repeat(3,1fr)!important}
 #zh{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;translate:-50%;background:#1f282cd9;color:#fff;border-radius:12px;padding:6px 14px;font-weight:700;z-index:2;pointer-events:none}
 #hub{margin-top:26px;background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:4px 16px}#hub summary{padding:12px 0;font-weight:700}#hub form,#hub .isi{padding-bottom:16px;display:grid;gap:10px}#hub input{height:50px;border:1px solid #0003;border-radius:14px;padding:0 14px;font-size:16px;width:100%;background:none;color:inherit}#hub button{height:48px;font-weight:700}#hub code{overflow-wrap:anywhere;font-weight:700}
 /* laptop: foto setinggi layar, tombol aksi di bawah harga supaya tidak menutupi isi */
-@media(min-width:1000px){.lap .w{max-width:1400px;padding-inline:28px}.det{--ft:min(calc(100dvh - 104px),58vw);grid-template-columns:var(--ft) minmax(0,1fr);gap:36px;align-items:start}#gal{position:sticky;top:16px}#gal .gal,#gal>.foto{width:100%}
+@media(min-width:1000px){.w{max-width:1800px;padding-inline:28px}body{padding-bottom:40px}
+nav{position:absolute;top:11px;bottom:auto;width:380px;border-radius:18px;padding:4px;box-shadow:var(--sh)}nav button{height:42px;min-height:42px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px}nav button[aria-pressed=true]{background:var(--dark);color:#fff}
+#v-cari{display:grid;grid-template-columns:minmax(0,1fr) 500px;column-gap:28px}#v-cari>*{grid-column:1/-1}#v-cari>#merek{grid-area:1/1/3/2;margin:0;padding:18px 6px 12px}#v-cari>#tab{grid-area:1/2;max-width:none;margin:20px 0 10px}#v-cari>.atur{grid-area:2/2;max-width:none;align-self:start}
+.jdl{margin-top:8px}.kisi{grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:16px}#fl,#sub{max-width:640px}#hub{max-width:560px}#pesan{bottom:28px}
+.lap .w{max-width:1400px;padding-inline:28px}.det{--ft:min(calc(100dvh - 104px),58vw);grid-template-columns:var(--ft) minmax(0,1fr);gap:36px;align-items:start}#gal{position:sticky;top:16px}#gal .gal,#gal>.foto{width:100%}
 .det>div:last-child{display:flex;flex-direction:column}#hid{display:contents}#hid>dl{order:2;margin:0 0 20px}.det>div:last-child>.beli{order:1;position:static;margin:16px 0}.det>div:last-child>h3,.det>div:last-child>.cek,.det>div:last-child>.cek~p{order:3}.det h2{font-size:22px}}
 </style>
 </head>
