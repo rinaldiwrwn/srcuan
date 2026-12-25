@@ -5,10 +5,15 @@ const N = s => s.normalize("NFKC"), S = x => Math.round(Date.parse(x) / 1000), H
 const JAM_Y = new Set([23260, 23264, 23268, 23272]), JAM_M = new Set(["414", "415", "419", "265", "266", "270", "1482", "1483", "1484", "1731", "1732", "1733"]);
 const BUANG = /ベルトのみ|文字盤のみ|空箱|箱のみ|ケースのみ|ムーブメントのみ|部品のみ|裏蓋のみ|カタログ|置時計|掛時計|掛け時計|目覚|置き時計|懐中時計のみ|ストップウォッチ|工具|取扱説明書|パッキン|風防のみ|替えベルト|バネ棒|WATCH PARTS|純正部品|コマのみ|風防.*(枚|まとめ)|懐中時計.*パーツ|リューズのみ|針のみ|調整用部品|予備コマ|調整コマ|余りコマ用|エンドピース|修理交換用|修理部品|修理用|巻真|揺動レバー|純正 ?コマ|値札|ディスプレイスタンド/i;
 const SUKU = /888001|リューズ.*(セット|まとめ)|竜頭 *(SS|\d+個)|純正 *尾錠|腕時計 尾錠|純正風防|専用ブレス|(パーツ|部品) *(まとめ|$)|部品.*まとめ|まとめ.*パーツ|パーツ *(大量)?まとめ|地板|関連まとめ|コーラス用|長針|剣まとめ|カットガラス.*互換|ネコポス送料無料|ベルト\/ブレスセット|温度計|時計BOX|プライスタグ|ムーブメント.*(個|点|まとめ)|SEIKO ベルト$|ブレス ベルト +SEIKO$|純正金属バンド|クロコダイル ベルト|高級メッシュバンド|扇子|歯車.*部品|キチ車/i;
+// Aksesori: PASTI selalu dibuang; MUNGKIN hanya dibuang kalau judulnya tidak menunjukkan jam utuh. Borongan tidak disaring di sini.
+const PASTI = /時計広告|商品タグ|同形状\/加工|駒 ?※|※ ?\d ?コマ|のコマ|腕時計用.{0,3}取り?扱い?説明書|時計箱|収納ケース|カードケース|冊子ケース|証明冊子|保証書入れ|巻き芯|天真|補修用|\d個.*純正パーツ|純正パーツ.*(バックル|\d個)/i;
+const MUNGKIN = /(ベルト|バンド|ブレス|ストラップ).*(\d ?(mm|ミリ)|片側|未使用)|純正 ?(SS|ステンレス)? ?(革|レザー)?(ベルト|バンド|尾錠|箱|ボックス|BOX)|バックル|尾錠|リュー?ズ|竜頭|風防|部品|パーツ|(BOX|箱|ボックス).{0,3}(BOX|箱|ケース|ボックス)|取り?扱い?説明書|ギャランティ/i;
+const UTUH = /腕時計(?!用)|自動巻|手巻|ゼンマイ|オートマ|稼働|稼動|動作|不動|QZ|クォーツ|クオーツ|QUARTZ|AUTOMATIC|レディース|メンズ|ボーイズ|デイト|クロノグラフ|スモセコ|\d針|電池|付|石|ウォッチ|Ref/i;
+const aksesori = t => PASTI.test(t) || (MUNGKIN.test(t) && !UTUH.test(t));
 // lot jam utuh berlabel "部品取り" (untuk diambil part-nya) sengaja dipertahankan
 export function sukuCadang(judul) {
   const t = N(judul).replace(/(部品|パーツ) ?取り?/g, "");
-  if (BUANG.test(N(judul))) return true;
+  if (BUANG.test(N(judul)) || (!borongan(judul) && aksesori(N(judul)))) return true;
   if (!SUKU.test(t)) return false;
   if (/434点|ムーブメント 文字盤|時計BOX/.test(t)) return true;
   return !(/\d本|大量まとめ売り|大量 セット|箱付き 付属パーツ|計20点|12点 腕時計/.test(t) || (/\d[0-9A-Z]{3}-\d/.test(t) && !/用|竜頭|個|BOX/.test(t)));
@@ -50,7 +55,7 @@ export function ringkas(mentah, merek, now) {
 export function gabung(baru, lama, now, sumberGagal = new Set()) {
   const semua = new Map(baru);
   for (const o of lama) {
-    if (semua.has(o.id)) continue;
+    if (semua.has(o.id) || sukuCadang(o.t)) continue;
     const x = { ...o, v: o.v ?? now };
     if (x.s === "y" && x.e > now + 30 * HARI) { x.s = "p"; delete x.e; } // catatan lama: barang PayPay yang tercatat sebagai Yahoo
     if (sumberGagal.has(o.s)) x.v = now; // sumbernya sedang gagal diambil, jangan dihitung hilang

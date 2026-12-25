@@ -119,6 +119,7 @@ nav{position:absolute;top:11px;bottom:auto;width:380px;border-radius:18px;paddin
 .lap .w{max-width:1400px;padding-inline:28px}.det{--ft:min(calc(100dvh - 104px),58vw);grid-template-columns:var(--ft) minmax(0,1fr);gap:36px;align-items:start}#gal{position:sticky;top:16px}#gal .gal,#gal>.foto{width:100%}
 .det>div:last-child{display:flex;flex-direction:column}#hid{display:contents}#hid>dl{order:2;margin:0 0 20px}.det>div:last-child>.beli{order:1;position:static;margin:16px 0}.det>div:last-child>h3,.det>div:last-child>.cek,.det>div:last-child>.cek~p{order:3}.det h2{font-size:22px}}
 @media(min-width:1200px){.kisi{grid-template-columns:repeat(7,minmax(0,1fr))}}
+dl div:last-child:nth-child(odd){grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -302,9 +303,9 @@ function pasangGaleri(n){const r=$("rel");if(!r||n<2)return;const L=()=>r.client
  $("gal").querySelectorAll("[data-g1]").forEach(b=>b.addEventListener("click",()=>maju(+b.dataset.g1)));
  r.addEventListener("keydown",e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();maju(d)}})}
 function isiHarga(o){
- const br=[["Jenis",o.a?"Lelang":"Harga tetap"],["Isi",o.b?borong(o):"Satuan"],["Merek di judul",(o.m||[]).map(k=>MEREK[k]).join(", ")||"Tidak dikenali"]];
- if(o.a)br.unshift(["Sisa waktu",hitung(o)],["Tutup (WIB)",waktu(o.e*1e3)],["Jumlah bid",Number(o.n||0)]);else br.unshift(["Dipasang (WIB)",waktu(o.l*1e3)]);if(o.bn)br.unshift(["Beli langsung",yen(o.bn)]);
- return `${harga(o)}<p>${ongkir(o.k)}</p><p class="kecil">${o.j?"Sudah terjual. ":""}${o.a&&!buka(o)?(o.z?"Harga akhir, dicek":"Harga terakhir tercatat"):"Harga per"} ${waktu(o.c?o.c*1e3:o.v?o.v*1e3:AT)} WIB</p>
+ const br=[["Merek di judul",(o.m||[]).map(k=>MEREK[k]).join(", ")||"Tidak dikenali"]];
+ if(o.a)br.unshift(["Sisa waktu dan bid",hitung(o)+` · ${Number(o.n||0)} bid`],["Tutup (WIB)",waktu(o.e*1e3)]);else br.unshift(["Dipasang (WIB)",waktu(o.l*1e3)]);if(o.bn)br.unshift(["Beli langsung",yen(o.bn)]);
+ return `${harga(o)}<p>${ongkir(o.k)}</p><p class="kecil">${o.j?"Sudah terjual. ":""}${o.a&&!buka(o)?(o.z?"Harga akhir, dicek":"Harga terakhir tercatat"):"Harga per"} ${waktu(o.c?o.c*1e3:o.v?o.v*1e3:AT)} WIB</p><p class="kecil">${o.a?"Lelang":"Harga tetap"} · ${o.b?borong(o):"Satuan"}</p>
 <dl>${br.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`}
 // foto layar penuh: cubit, ketuk dua kali, atau roda mouse untuk memperbesar; geser untuk pindah foto
 const Z={d:[],i:0,s:1,x:0,y:0,jari:new Map()};

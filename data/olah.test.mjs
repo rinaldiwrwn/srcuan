@@ -1,6 +1,6 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import { gabung, perluDicek, catat, sukuCadang } from "./olah.mjs"; import { borongan } from "./judul.mjs";
-const H = 86400, now = 1e9, L = (id, x) => ({ id, s: "y", a: 1, e: now + 10, p: 1, ...x });
+const H = 86400, now = 1e9, L = (id, x) => ({ id, t: "jam", s: "y", a: 1, e: now + 10, p: 1, ...x });
 test("lelang dihapus 5 hari setelah tutup", () => {
   const r = gabung(new Map(), [L("a", { e: now - 4.9 * H }), L("b", { e: now - 5.1 * H }), L("c")], now).map(o => o.id);
   assert.deepEqual(r, ["a", "c"]);
@@ -24,6 +24,8 @@ test("harga akhir lelang dicatat sekali; yang diperpanjang dicek lagi", () => {
 test("suku cadang dibuang, lot jam utuh untuk diambil part-nya tetap", () => {
   assert.ok(sukuCadang("HB6192 SEIKO パーツ まとめて 351236")); assert.ok(sukuCadang("ジュベニア 純正尾錠 ゴールド 15mm用"));
   assert.ok(!sukuCadang("腕時計 まとめ売り 27本 セット SEIKO 他 パーツ取り")); assert.ok(!sukuCadang("【1円〜】ジャンク腕時計16点まとめ セイコー 部品取り"));
+  for (const t of ["稀少・時計広告！1957年シーマ時計広告/Cyma Navystar/Watch/R", "ボーム＆メルシエ 腕時計用 取扱い説明書 #1988", "ORIS☆オリス 純正 ベルト バンド 美品 こげ茶☆", "ENICAR エニカ リューズ SS 2個 新品10"]) assert.ok(sukuCadang(t), t);
+  for (const t of ["CYMA スモセコ 電池交換済 純正革ベルト", "ORIS 腕時計 自動巻き 箱 取扱い説明書 付属", "ENICAR 手巻き 新品ベルト 18mm 稼働品", "Mondia 自動巻き 風防キズ"]) assert.ok(!sukuCadang(t), t);
   assert.ok(borongan("SEIKO 腕時計 5本セット")); assert.ok(!borongan("SEIKO 腕時計"));
 });
 import { pembacaMerek } from "./judul.mjs"; import { readFileSync } from "node:fs";
