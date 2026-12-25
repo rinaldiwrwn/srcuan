@@ -32,5 +32,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: situs
+          name: situs-${{ github.run_attempt }} # nama beda tiap percobaan supaya bisa diulang
       - id: pasang
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: situs-${{ github.run_attempt }}
