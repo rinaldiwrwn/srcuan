@@ -52,6 +52,16 @@ async function periksa(env) { // dari mana tugas otomatis berjalan, dan apakah Y
     await y.body?.cancel(); await catat(env, "lokasi", `${jam(detik())} ${t.match(/colo=(\w+)/)?.[1]} (${t.match(/loc=(\w+)/)?.[1]}), Yahoo HTTP ${y.status}`);
   } catch (x) { await catat(env, "lokasi", `${jam(detik())} gagal: ${x.message}`); }
 }
+// meminta GitHub memperbarui data; diam saja selama TOKEN_GITHUB belum dipasang di Cloudflare
+export async function pembaruan(env) {
+  if (!env.TOKEN_GITHUB) return;
+  let h;
+  try {
+    const r = await fetch("https://api.github.com/repos/rinaldiwrwn/srcuan/actions/workflows/perbarui.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + env.TOKEN_GITHUB.trim(), Accept: "application/vnd.github+json", "User-Agent": "srcuan", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main" }), signal: AbortSignal.timeout(10000) });
+    h = r.ok ? "diminta" : `ditolak GitHub (HTTP ${r.status})`;
+  } catch (x) { h = "gagal: " + x.message; }
+  await catat(env, "pembaruan", `${jam(detik())} ${h}`);
+}
 const jam = e => new Date(e * 1000).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
 const alamat = o => o.s === "y" ? "https://auctions.yahoo.co.jp/jp/auction/" + o.id : o.s === "p" ? "https://paypayfleamarket.yahoo.co.jp/item/" + o.id : "https://jp.mercari.com/item/" + o.id;
 async function kirim(env, isi) {
@@ -116,7 +126,7 @@ export class Penjaga {
   constructor(_, env) { this.env = env; }
   async fetch() {
     const { env } = this;
-    try { await tiapMenit(env); if (Math.floor(detik() / 60) % 10 === 5) await periksa(env); await catat(env, "terakhir", jam(detik())); return new Response("ok"); }
+    try { await tiapMenit(env); if (Math.floor(detik() / 60) % 10 === 5) await periksa(env); if (Math.floor(detik() / 60) % 30 === 7) await pembaruan(env); await catat(env, "terakhir", jam(detik())); return new Response("ok"); }
     catch (x) { console.error(x); return new Response(x.message, { status: 500 }); }
   }
 }

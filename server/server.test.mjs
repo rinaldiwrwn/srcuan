@@ -1,6 +1,6 @@
 // Menjalankan server dengan basis data SQLite di memori dan jaringan tiruan.
 import test from "node:test"; import assert from "node:assert/strict"; import { DatabaseSync } from "node:sqlite";
-import server, { tiapMenit, Penjaga } from "./index.mjs";
+import server, { tiapMenit, Penjaga, pembaruan } from "./index.mjs";
 const sql = new DatabaseSync(":memory:");
 const siapkan = q => { let v = []; const x = { bind: (...a) => (v = a, x), run: async () => ({ results: sql.prepare(q).all(...v) }), all: async () => ({ results: sql.prepare(q).all(...v) }) }; return x; };
 const env = { KODE: "kode-panjang-tes é", DB: { prepare: siapkan, batch: async a => { const r = []; for (const x of a) r.push(await x.run()); return r; } } };
@@ -57,4 +57,12 @@ test("tugas otomatis lewat Penjaga mencatat status, dan harga tercatat dipakai b
   globalThis.fetch = async (u, o) => String(u).includes("yahoo") ? new Response("", { status: 451 }) : asli(u, o);
   const e = { ...env, PENJAGA: { idFromName: x => x, get: () => new Penjaga(null, env) } }; await server.scheduled(null, e); globalThis.fetch = asli;
   assert.match(ntfy[0].message, /harga terakhir tercatat/); assert.match(await (await server.fetch(new Request("https://x.dev/"), env)).text(), /salah: .*y HTTP 451\nterakhir: /);
+});
+test("pembaruan data: diam tanpa token, mencatat hasil tanpa membocorkan token", async () => {
+  const asli = globalThis.fetch; let n = 0, kode = 204, isi;
+  globalThis.fetch = async (u, o) => { n++; isi = [String(u), o.headers.Authorization, o.body]; return new Response(null, { status: kode }); };
+  const lihat = async () => (await server.fetch(new Request("https://x.dev/"), env)).text();
+  await pembaruan(env); assert.equal(n, 0);
+  const e = { ...env, TOKEN_GITHUB: " rahasia-tes\n" }; await pembaruan(e); assert.match(isi[0], /perbarui\.yml\/dispatches$/); assert.equal(isi[1], "Bearer rahasia-tes"); assert.match(await lihat(), /pembaruan: .* diminta/);
+  kode = 401; await pembaruan(e); globalThis.fetch = asli; const t = await lihat(); assert.match(t, /ditolak GitHub \(HTTP 401\)/); assert.doesNotMatch(t, /rahasia/);
 });
