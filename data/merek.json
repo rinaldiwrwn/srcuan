@@ -3,6 +3,7 @@
   "bucherer": {"nama": "Bucherer", "cocok": "bucherer|ブッフェラー|ブヘラ", "kata": ["bucherer", "ブッフェラー"]},
   "bulova": {"nama": "Bulova", "cocok": "bulova|ブローバ|ブロバ", "kata": ["bulova", "ブローバ"]},
   "certina": {"nama": "Certina", "cocok": "certina|サーチナ|セルチナ", "kata": ["certina", "サーチナ 時計"]},
+  "concord": {"nama": "Concord", "cocok": "\\bconcord(?![a-z])|コンコルド", "kata": ["concord 腕時計", "concord 時計", "コンコルド サラトガ", "コンコルド クォーツ"], "bukan": "クリップ|ヘア|飛行機|航空|エールフランス|air ?france|british airways|waltham|ウォルサム|pequignet|ペキネ"},
   "corum": {"nama": "Corum", "cocok": "\\bcorum|コルム", "kata": ["corum", "コルム 時計"]},
   "cyma": {"nama": "Cyma", "cocok": "\\bcyma|シーマ(?!スター|ン)", "kata": ["cyma", "シーマ 時計"]},
   "enicar": {"nama": "Enicar", "cocok": "enicar|エニカ", "kata": ["enicar", "エニカ 時計"]},
