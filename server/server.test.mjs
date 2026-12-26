@@ -1,5 +1,6 @@
 // Menjalankan server dengan basis data SQLite di memori dan jaringan tiruan.
 import test from "node:test"; import assert from "node:assert/strict"; import { DatabaseSync } from "node:sqlite";
+import { teksBiasa } from "../data/rinci.mjs";
 import server, { tiapMenit, Penjaga, pembaruan } from "./index.mjs";
 const sql = new DatabaseSync(":memory:");
 const siapkan = q => { let v = []; const x = { bind: (...a) => (v = a, x), run: async () => ({ results: sql.prepare(q).all(...v) }), all: async () => ({ results: sql.prepare(q).all(...v) }) }; return x; };
@@ -65,4 +66,23 @@ test("pembaruan data: diam tanpa token, mencatat hasil tanpa membocorkan token",
   await pembaruan(env); assert.equal(n, 0);
   const e = { ...env, TOKEN_GITHUB: " rahasia-tes\n" }; await pembaruan(e); assert.match(isi[0], /perbarui\.yml\/dispatches$/); assert.equal(isi[1], "Bearer rahasia-tes"); assert.match(await lihat(), /pembaruan: .* diminta/);
   kode = 401; await pembaruan(e); globalThis.fetch = asli; const t = await lihat(); assert.match(t, /ditolak GitHub \(HTTP 401\)/); assert.doesNotMatch(t, /rahasia/);
+});
+test("deskripsi: HTML penjual menjadi teks, ikut di /lot, tidak ikut tersimpan", async () => {
+  assert.equal(teksBiasa("<STYLE>a{}</STYLE><TABLE><TR><TD>型番</TD><TD>H1&nbsp;&amp;2</TD></TR></TABLE><BR><BR><BR>不動&#12290;<script>x()</script>"), "型番 H1 &2\n\n不動。");
+  yahoo("y12345", { descriptionHtml: "稼働<BR>品" }); assert.equal((await minta("GET", "/lot?s=y&id=y12345"))[1].des, "稼働\n品");
+  yahoo("y70000", { descriptionHtml: "rahasia panjang" }); await minta("POST", "/koleksi", { ubah: [{ id: "y70000", fav: 1, data: L("y70000") }] }); await tiapMenit(env); assert.doesNotMatch(baris("y70000").data, /rahasia/);
+});
+test("terjemahan: dibagi, disimpan, pindah model, dan jatah habis", async () => {
+  let n = 0; const AI = { run: async (m, x) => { n++; if (m.includes("mistral")) throw Error("410 Gone"); return { choices: [{ message: { content: "ID" + x.messages[1].content.length } }] }; } }, KODE = env.KODE;
+  env.AI = AI; let r = await minta("POST", "/terjemah", { teks: "あ\n".repeat(3) }); assert.deepEqual([r[0], r[1].teks, n], [200, "ID6", 2]);
+  await minta("POST", "/terjemah", { teks: "あ\n".repeat(3) }); assert.equal(n, 2);
+  r = await minta("POST", "/terjemah", { teks: ("あ".repeat(99) + "\n").repeat(20) }); assert.equal(r[1].teks.split("\n").length, 2);
+  env.AI = { run: async () => { throw Error("4006: you have used up your daily free allocation of 10,000 neurons"); } }; r = await minta("POST", "/terjemah", { teks: "別" }); assert.equal(r[0], 503); assert.match(r[1].pesan, /Jatah/); delete env.AI;
+  assert.equal((await minta("POST", "/terjemah", { teks: "" }))[0], 400);
+});
+test("ntfy 429 dialihkan ke lokasi lain", async () => {
+  const asli = globalThis.fetch; let k = 0; sql.exec("DELETE FROM lot"); yahoo("y80000"); await minta("POST", "/koleksi", { ubah: [{ id: "y80000", fav: 1, data: L("y80000") }] });
+  globalThis.fetch = async (u, o) => String(u).startsWith("https://ntfy.sh") ? new Response("{}", { status: ++k < 3 ? 429 : 200 }) : asli(u, o);
+  const e = { ...env }; e.PENJAGA = { idFromName: x => x, get: () => ({ fetch: (u, o) => new Penjaga(null, e).fetch(new Request(u, o)) }) }; await tiapMenit(e); globalThis.fetch = asli;
+  assert.equal(k, 3); assert.equal(baris("y80000").nt, 1);
 });
