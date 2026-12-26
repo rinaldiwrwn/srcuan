@@ -31,7 +31,7 @@ test("suku cadang dibuang, lot jam utuh untuk diambil part-nya tetap", () => {
 import { pembacaMerek } from "./judul.mjs"; import { readFileSync } from "node:fs";
 test("merek dikenali tanpa tercampur", () => {
   const k = pembacaMerek(JSON.parse(readFileSync(new URL("merek.json", import.meta.url))));
-  const uji = [["TAG HEUER プロフェッショナル", 0, []], ["TAG HEUER 他 まとめ", 1, ["heuer"]], ["HEUER カレラ 手巻き", 0, ["heuer"]], ["OMEGA GENEVE 手巻き", 0, ["omega"]], ["OMEGA × SWATCH MoonSwatch", 0, []], ["LONGINES-WITTNAUER 手巻き", 0, ["longines", "wittnauer"]], ["GENEVE 17石 手巻き", 0, ["geneve"]], ["FAVRE-LEUBA GENEVE", 0, ["f"]],
+  const uji = [["TAG HEUER プロフェッショナル", 0, []], ["TAG HEUER 他 まとめ", 1, ["heuer"]], ["HEUER カレラ 手巻き", 0, ["heuer"]], ["OMEGA GENEVE 手巻き", 0, ["omega"]], ["JEAN PERRET ジャンペレ GENEVE", 0, ["jeanperret"]], ["ジャン・ペレ 腕時計", 0, ["jeanperret"]], ["PERRELET ペルレ", 0, []], ["ハミルトン カーキ", 0, ["hamilton"]], ["OMEGA × SWATCH MoonSwatch", 0, []], ["LONGINES-WITTNAUER 手巻き", 0, ["longines", "wittnauer"]], ["GENEVE 17石 手巻き", 0, ["geneve"]], ["FAVRE-LEUBA GENEVE", 0, ["f"]],
     ["ユニバーサル ジュネーブ ポールルーター", 0, ["universal"]], ["オメガ シーマスター", 0, ["omega"]], ["CYMA シーマ 手巻き", 0, ["cyma"]], ["ETERNAL 腕時計", 0, []], ["SEIKO LE VENT ルヴァン", 0, ["s", "levent"]], ["ORIS オリス ポインターデイト", 0, ["oris"]], ["CORUM モンセルヴァン", 0, ["corum"]], ["mondiale GINZA", 0, []]];
   for (const [t, b, m] of uji) assert.deepEqual(k(t, b).sort(), m.sort(), t);
 });
