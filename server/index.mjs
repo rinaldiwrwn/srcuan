@@ -1,5 +1,6 @@
 // Server srcuan: harga langsung, foto lengkap, favorit dan simpanan antarperangkat, serta notifikasi 10 menit sebelum tutup.
 import { rinci, mirip } from "../data/rinci.mjs";
+import { makeDpop } from "../data/dpop.mjs";
 import { sukuCadang } from "../data/olah.mjs";
 import { terjemah } from "../data/terjemah.mjs";
 import { borongan, jumlah, pembacaMerek } from "../data/judul.mjs";
@@ -61,6 +62,20 @@ export async function pembaruan(env) {
     h = r.ok ? "diminta" : `ditolak GitHub (HTTP ${r.status})`;
   } catch (x) { h = "gagal: " + x.message; }
   await catat(env, "pembaruan", `${jam(detik())} ${h}`);
+}
+// uji sekali: model penerjemah mana yang jalan di paket gratis, dan apakah Mercari bisa dibuka dari sini
+const UJI = "1";
+async function uji(env) {
+  const s = await env.DB.prepare("SELECT v FROM catatan WHERE k='uji'").all(); if (s.results[0]?.v === UJI) return;
+  await catat(env, "uji", UJI);
+  const t = "手巻き、現在稼働しております。ただし日差は未確認です。風防に小傷、ケースに打痕があります。リューズは社外品です。\nベルトは純正ではありません。中古品のためノークレーム・ノーリターンでお願いします。";
+  const pesan = [{ role: "system", content: "Terjemahkan deskripsi jam tangan bekas dari bahasa Jepang ke bahasa Indonesia. Balas hanya terjemahannya, pertahankan baris." }, { role: "user", content: t }];
+  await Promise.all(["@cf/meta/m2m100-1.2b", "@cf/openai/gpt-oss-20b", "@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-3.1-8b-instruct-fp8-fast"].map(async m => {
+    const a = Date.now(); let h;
+    try { h = JSON.stringify(await env.AI.run(m, m.includes("m2m") ? { text: t, source_lang: "japanese", target_lang: "indonesian" } : { messages: pesan, max_tokens: 900 })); } catch (x) { h = "GAGAL " + x.message; }
+    await catat(env, "uji " + m, `${Date.now() - a} ms ${h.slice(0, 1500)}`);
+  }));
+  try { const u = "https://api.mercari.jp/items/get", r = await fetch(u + "?id=m33773894809", { headers: { DPoP: await makeDpop(u, "GET"), "X-Platform": "web", Accept: "application/json", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" } }); await catat(env, "uji mercari", `HTTP ${r.status} ${(await r.text()).slice(0, 120)}`); } catch (x) { await catat(env, "uji mercari", x.message); }
 }
 const jam = e => new Date(e * 1000).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
 const alamat = o => o.s === "y" ? "https://auctions.yahoo.co.jp/jp/auction/" + o.id : o.s === "p" ? "https://paypayfleamarket.yahoo.co.jp/item/" + o.id : "https://jp.mercari.com/item/" + o.id;
@@ -126,7 +141,7 @@ export class Penjaga {
   constructor(_, env) { this.env = env; }
   async fetch() {
     const { env } = this;
-    try { await tiapMenit(env); if (Math.floor(detik() / 60) % 10 === 5) await periksa(env); if (Math.floor(detik() / 60) % 30 === 7) await pembaruan(env); await catat(env, "terakhir", jam(detik())); return new Response("ok"); }
+    try { await tiapMenit(env); if (Math.floor(detik() / 60) % 10 === 5) await periksa(env); if (Math.floor(detik() / 60) % 30 === 7) await pembaruan(env); await catat(env, "terakhir", jam(detik())); if (env.AI) await uji(env); return new Response("ok"); }
     catch (x) { console.error(x); return new Response(x.message, { status: 500 }); }
   }
 }

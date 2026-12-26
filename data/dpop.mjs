@@ -1,5 +1,5 @@
 // ---------- DPoP token (ES256 JWT that Mercari's API requires) ----------
-const b64u = (buf) => Buffer.from(buf).toString("base64url");
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const b64uText = (s) => b64u(new TextEncoder().encode(s));
 
 async function makeDpop(url, method) {
