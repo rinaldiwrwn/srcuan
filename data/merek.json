@@ -28,6 +28,7 @@
   "levent": {"nama": "Seiko Le Vent", "cocok": "\\ble ?vent\\b|(?<![ァ-ヶー])ル[・ ]?ヴァン(?![ァ-ヶー])", "kata": ["le vent", "ルヴァン"], "bukan": "vacheron|ヴァシュロン|コンスタンタン|corum|コルム"},
   "universal": {"nama": "Universal Geneve", "cocok": "universal(?! ?studio)|ユニバーサル(?! ?スタジオ)", "kata": ["universal geneve", "ユニバーサル ジュネーブ"]},
   "vulcain": {"nama": "Vulcain", "cocok": "vulcain|バルカン|ヴァルカン", "kata": ["vulcain", "ヴァルカン 時計", "バルカン 時計"]},
+  "waltham": {"nama": "Waltham", "cocok": "\\bwaltham|ウ[ォオ]ルサム", "yahoo": [["waltham まとめ", {"s1": "end", "o1": "a"}, 1], ["waltham", {"s1": "end", "o1": "a", "fixed": "2"}, 5], ["waltham 手巻き", {"s1": "end", "o1": "a"}, 3], ["waltham", {"s1": "new", "o1": "d", "fixed": "1"}, 4]], "mercari": [["waltham 腕時計", 5], ["ウォルサム 時計", 3]], "paypay": [["waltham 腕時計", 5], ["ウォルサム 時計", 3]]},
   "wittnauer": {"nama": "Wittnauer", "cocok": "wittnauer|ウ[ィイ]ットナー", "kata": ["wittnauer", "ウィットナー"]},
   "yema": {"nama": "Yema", "cocok": "\\byema\\b|イエマ", "kata": ["yema", "イエマ 時計"]},
   "zenith": {"nama": "Zenith", "cocok": "zenith|ゼニス", "kata": ["zenith", "ゼニス"]},
