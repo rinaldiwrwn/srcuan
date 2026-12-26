@@ -87,27 +87,13 @@ export async function terjemahkan(env, teks) {
   await env.DB.batch([env.DB.prepare("INSERT OR REPLACE INTO terjemahan (k,v,w) VALUES (?1,?2,?3)").bind(k, v, detik()), env.DB.prepare("DELETE FROM terjemahan WHERE w<?").bind(detik() - 30 * HARI)]);
   return v;
 }
-// uji sekali per nomor, hasilnya di halaman depan server
-const UJI = "2", TEMPAT = ["weur", "enam", "wnam", "oc", "eeur"];
-async function uji(env) {
-  const s = await env.DB.prepare("SELECT v FROM catatan WHERE k='uji'").all(); if (s.results[0]?.v === UJI) return;
-  await env.DB.prepare("DELETE FROM catatan WHERE k LIKE 'uji%'").run(); await catat(env, "uji", UJI);
-  const isi = JSON.stringify({ topic: "uji-" + crypto.randomUUID().slice(0, 13), message: "uji" });
-  await Promise.all([...["sini", ...TEMPAT].map(async t => { let h; try { h = t === "sini" ? (await kirimNtfy(env, isi)).status : (await lewat(env, t, isi)).status; } catch (x) { h = x.message; } await catat(env, "uji ntfy " + t, String(h)); }),
-    ...[...MODEL, "@cf/openai/gpt-oss-120b"].map(async m => { const a = Date.now(); let h; try { h = await satuTerjemahan(env, CONTOH, [m]); } catch (x) { h = "GAGAL " + x.message; } await catat(env, "uji " + m, `${Date.now() - a} ms\n${h}`); })]);
-}
-const CONTOH = "ご覧いただきありがとうございます。\n1960年代のオメガ ジュネーブ 手巻きです。\n現在稼働しておりますが、日差は未確認です。\n風防に小傷、ケースに打痕、文字盤に焼けがあります。\nリューズは社外品、ベルトは純正ではありません。\n【ケースサイズ】約34mm（リューズ除く）\n【腕周り】最大約18cm\n【付属品】なし（写真に写っているものが全てです）\nオーバーホール歴は不明です。\n中古品ですので、ノークレーム・ノーリターンでお願いいたします。";
 const jam = e => new Date(e * 1000).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
 const alamat = o => o.s === "y" ? "https://auctions.yahoo.co.jp/jp/auction/" + o.id : o.s === "p" ? "https://paypayfleamarket.yahoo.co.jp/item/" + o.id : "https://jp.mercari.com/item/" + o.id;
 const kirimNtfy = (env, body) => fetch("https://ntfy.sh/", { method: "POST", headers: { "Content-Type": "application/json", ...(env.NTFY_TOKEN ? { Authorization: "Bearer " + env.NTFY_TOKEN } : {}) }, body, signal: AbortSignal.timeout(10000) });
-const lewat = (env, tempat, body) => env.PENJAGA.get(env.PENJAGA.idFromName("kirim-" + tempat), { locationHint: tempat }).fetch("https://penjaga/ntfy", { method: "POST", body });
-// ntfy membatasi kiriman per alamat IP, dan IP Cloudflare dipakai bersama orang lain. Kalau ditolak, dicoba dari lokasi lain.
+// ntfy membatasi jumlah kiriman per alamat IP. Kalau ditolak, dicoba lagi pada menit berikutnya.
 async function kirim(env, isi) {
-  const body = JSON.stringify({ topic: await topik(env), ...isi });
-  let r = await kirimNtfy(env, body);
-  if (r.ok) return "langsung";
-  if (env.PENJAGA) for (const t of TEMPAT) try { r = await lewat(env, t, body); if (r.ok) return t; } catch (x) { console.error(t, x.message); }
-  throw Error("ntfy HTTP " + r.status);
+  const r = await kirimNtfy(env, JSON.stringify({ topic: await topik(env), ...isi }));
+  if (!r.ok) throw Error("ntfy HTTP " + r.status);
 }
 const perbarui = (env, o) => env.DB.prepare("UPDATE lot SET nt=CASE WHEN ?2>e+3600 THEN 0 ELSE nt END, e=?2, a=?3, j=?4, ck=?5, data=?6 WHERE id=?1").bind(o.id, o.e || 0, o.a ? 1 : 0, o.j || 0, detik(), JSON.stringify(o)).run();
 const segarkan = async (env, r) => { // null bila gagal, supaya data tercatat tetap dipakai
@@ -122,9 +108,9 @@ export async function tiapMenit(env, now = detik()) {
     const baru = r.s === "y" ? await segarkan(env, r) : null, o = baru || JSON.parse(r.data);
     if (o.z || o.e <= now || o.e > now + JEDA) continue; // ditutup lebih awal, atau waktunya mundur
     try {
-      const dari = await kirim(env, { title: `Tutup ${Math.ceil((o.e - now) / 60)} menit lagi (${jam(o.e)} WIB)`, message: `${o.i || o.t || o.id}\n¥${Number(o.p || 0).toLocaleString("id-ID")}, ${o.n || 0} bid${baru ? "" : " (harga terakhir tercatat)"}`, click: alamat(o), tags: ["hourglass_flowing_sand"], priority: 4 });
+      await kirim(env, { title: `Tutup ${Math.ceil((o.e - now) / 60)} menit lagi (${jam(o.e)} WIB)`, message: `${o.i || o.t || o.id}\n¥${Number(o.p || 0).toLocaleString("id-ID")}, ${o.n || 0} bid${baru ? "" : " (harga terakhir tercatat)"}`, click: alamat(o), tags: ["hourglass_flowing_sand"], priority: 4 });
       await env.DB.prepare("UPDATE lot SET nt=1 WHERE id=?").bind(r.id).run();
-      await catat(env, "notif", `${jam(detik())} terkirim, ${Math.round((o.e - detik()) / 60 * 10) / 10} menit sebelum tutup, harga ${baru ? "langsung" : "tercatat"}, dikirim ${dari}`);
+      await catat(env, "notif", `${jam(detik())} terkirim, ${Math.round((o.e - detik()) / 60 * 10) / 10} menit sebelum tutup, harga ${baru ? "langsung" : "tercatat"}`);
     } catch (x) { console.error(r.id, x.message); await catat(env, "salah", `${jam(detik())} ${x.message}`); } // belum ditandai, jadi dicoba lagi menit berikutnya
   }
   if (now % 600 < 60) { // tiap 10 menit: catat harga akhir, dan temukan lelang yang dipasang ulang dengan nomor yang sama
@@ -171,10 +157,9 @@ async function jawab(req, env) {
 
 export class Penjaga {
   constructor(_, env) { this.env = env; }
-  async fetch(req) {
+  async fetch() {
     const { env } = this;
-    if (req && new URL(req.url || req).pathname === "/ntfy") { const r = await kirimNtfy(env, await req.text()); return new Response(null, { status: r.status }); }
-    try { await tiapMenit(env); if (Math.floor(detik() / 60) % 10 === 5) await periksa(env); if (Math.floor(detik() / 60) % 30 === 7) await pembaruan(env); await catat(env, "terakhir", jam(detik())); if (env.AI) await uji(env); return new Response("ok"); }
+    try { await tiapMenit(env); if (Math.floor(detik() / 60) % 10 === 5) await periksa(env); if (Math.floor(detik() / 60) % 30 === 7) await pembaruan(env); await catat(env, "terakhir", jam(detik())); await env.DB.prepare("DELETE FROM catatan WHERE k LIKE 'uji%'").run(); return new Response("ok"); }
     catch (x) { console.error(x); return new Response(x.message, { status: 500 }); }
   }
 }

@@ -80,9 +80,3 @@ test("terjemahan: dibagi, disimpan, pindah model, dan jatah habis", async () => 
   env.AI = { run: async () => { throw Error("4006: you have used up your daily free allocation of 10,000 neurons"); } }; r = await minta("POST", "/terjemah", { teks: "別" }); assert.equal(r[0], 503); assert.match(r[1].pesan, /Jatah/); delete env.AI;
   assert.equal((await minta("POST", "/terjemah", { teks: "" }))[0], 400);
 });
-test("ntfy 429 dialihkan ke lokasi lain", async () => {
-  const asli = globalThis.fetch; let k = 0; sql.exec("DELETE FROM lot"); yahoo("y80000"); await minta("POST", "/koleksi", { ubah: [{ id: "y80000", fav: 1, data: L("y80000") }] });
-  globalThis.fetch = async (u, o) => String(u).startsWith("https://ntfy.sh") ? new Response("{}", { status: ++k < 3 ? 429 : 200 }) : asli(u, o);
-  const e = { ...env }; e.PENJAGA = { idFromName: x => x, get: () => ({ fetch: (u, o) => new Penjaga(null, e).fetch(new Request(u, o)) }) }; await tiapMenit(e); globalThis.fetch = asli;
-  assert.equal(k, 3); assert.equal(baris("y80000").nt, 1);
-});
