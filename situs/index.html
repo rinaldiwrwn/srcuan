@@ -73,7 +73,10 @@ nav{position:fixed;z-index:5;left:50%;translate:-50% 0;bottom:calc(14px + env(sa
 nav button{height:54px;font-size:13px;display:grid;place-items:center;align-content:center;gap:2px;color:var(--soft)}
 #nav [aria-pressed=true]{color:var(--acc)}
 .lap{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}
-.lap .w{max-width:920px}.kan .bin{position:static}#rek{padding-block:12px 24px}#rek h3{margin-bottom:12px}
+.lap .w{max-width:920px}
+/* baris tombol di detail selalu menempel di atas, jadi kembali dan favorit terjangkau dari mana saja */
+.lap .atas{position:sticky;top:0;z-index:3;min-height:60px;margin-inline:-16px;padding:8px 16px;background:var(--bg);transition:box-shadow .2s}.lap.turun .atas{box-shadow:0 2px 12px #1d252822}
+.tgh{display:grid;place-items:center}.tgh>*{grid-area:1/1;transition:opacity .2s,transform .32s var(--ayun),visibility .2s}#puncak{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;border-radius:22px;padding:0 18px 0 14px}#puncak svg{rotate:90deg;width:18px;height:18px}.lap:not(.turun) #puncak{opacity:0;visibility:hidden;transform:translateY(8px)}.tgh .ikon{pointer-events:none}.lap.turun .tgh .ikon{opacity:0}.kan .bin{position:static}#rek{padding-block:12px 24px}#rek h3{margin-bottom:12px}
 .det{display:grid;gap:18px}#gal{--r:1}#gal .gal,#gal>.foto{aspect-ratio:var(--r);width:min(100%,calc(66vh*var(--r)));margin:auto}@supports(height:1svh){#gal .gal,#gal>.foto{width:min(100%,calc(66svh*var(--r)))}}#gal>.foto{border-radius:24px}
 .det h2{font-size:19px;line-height:1.4;overflow-wrap:anywhere}.det .hrg{font-size:30px;margin-top:8px}
 dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 20px}dl div{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:11px 14px}dt{color:var(--soft);font-size:13px}dd{margin:0;font-weight:700}
@@ -119,7 +122,7 @@ dialog #pakai{position:sticky;bottom:0}
 #nav{position:absolute;top:11px;bottom:auto;width:480px;border-radius:18px;padding:4px;box-shadow:var(--sh)}#nav>.pl{left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/4);border-radius:14px;background:var(--dark)}nav button{height:42px;min-height:42px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px}#nav [aria-pressed=true]{color:#fff}
 #v-cari{display:grid;grid-template-columns:minmax(0,480px) minmax(0,480px) 1fr;column-gap:12px}#v-cari>*{grid-column:1/-1}#v-cari>#merek{margin:0;padding:14px 0 12px;flex-wrap:wrap;gap:10px;overflow:visible}.merek button{width:76px;font-size:12px;line-height:1.25}.merek i{width:50px;height:50px;margin-bottom:6px}.merek small{font-size:12px}#v-cari>.btab,#v-cari>#panel{display:contents}#v-cari .cari{grid-column:1/-1;order:-1}#v-cari .jdl,#v-cari .jdl~*{order:3}#v-cari #tab{grid-column:1;max-width:none;margin:0;order:1}#v-cari .atur{grid-column:2;max-width:none;align-self:stretch;order:2}#v-cari .atur select{height:100%;border-radius:18px}
 .jdl{margin-top:14px}.kisi{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}#fl{max-width:640px}#hub{max-width:560px}#pesan{bottom:28px}
-.lap .w{max-width:1400px;padding-inline:28px}.det{--ft:min(calc(100dvh - 104px),58vw);grid-template-columns:var(--ft) minmax(0,1fr);gap:36px;align-items:start}#gal{position:sticky;top:16px}#gal .gal,#gal>.foto{width:min(100%,calc((100dvh - 104px)*var(--r)))}
+.lap .w{max-width:1400px;padding-inline:28px}.lap .atas{margin-inline:-28px;padding-inline:28px}.det{--ft:min(calc(100dvh - 104px),58vw);grid-template-columns:var(--ft) minmax(0,1fr);gap:36px;align-items:start}#gal{position:sticky;top:72px}#gal .gal,#gal>.foto{width:min(100%,calc((100dvh - 104px)*var(--r)))}
 .det>div:last-child{display:flex;flex-direction:column}#hid{display:contents}#hid>dl{order:2;margin:0 0 20px}.det>div:last-child>.beli{order:1;position:static;margin:16px 0}.det>div:last-child>h3,.det>div:last-child>.cek,.det>div:last-child>.cek~p,#des{order:3}.det h2{font-size:22px}}
 @media(min-width:1200px){.kisi{grid-template-columns:repeat(7,minmax(0,1fr))}}
 dl div:last-child:nth-child(odd){grid-column:1/-1}
@@ -452,7 +455,7 @@ async function rekomendasi(o){
  await tenang();isi()}
 function detail(o){
  const T=o.t.normalize("NFKC"), m=o.m?.includes("s")&&(T.match(/\b[0-9][0-9A-Z]{3}-[0-9A-Z]{4}\b/i)?.[0]||T.match(/\b(?:SB|SA|SR|SN|SK|SS|SP)[A-Z]{1,2}\d{3}\b/i)?.[0]), mk=(o.m||[]).filter(k=>k!=="s")[0], q=encodeURIComponent(m?"Seiko "+m:mk?MEREK[mk]:"");
- $("det").innerHTML=`<div class="atas"><button class="kotak" id="balik" type="button" aria-label="Kembali">${ic("kiri")}</button>${ikon(o.s)}<div class="kan">${bin(o)}</div></div>
+ $("det").innerHTML=`<div class="atas"><button class="kotak" id="balik" type="button" aria-label="Kembali">${ic("kiri")}</button><div class="tgh">${ikon(o.s)}<button type="button" id="puncak">${ic("kiri")}Ke atas</button></div><div class="kan">${bin(o)}</div></div>
 <div class="det"><div id="gal">${galeri(o)}</div><div>${st.bhs==="j"?`<h2 lang="ja">${esc(o.t)}</h2><p class="kecil" style="margin-top:6px">${esc(o.i)}</p>`:`<h2>${esc(o.i)}</h2><p class="kecil" lang="ja" style="margin-top:6px">${esc(o.t)}</p>`}<div id="hid">${isiHarga(o)}</div>
 <h3>Cek harga pasar</h3><div class="cek">${q?`<a class="t" target="_blank" rel="noopener" href="https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1">eBay Sold</a><a class="t" target="_blank" rel="noopener" href="https://www.chrono24.com/search/index.htm?query=${q}">Chrono24</a>`:""}<a class="t" target="_blank" rel="noopener" href="https://lens.google.com/uploadbyurl?url=${encodeURIComponent(alamatFoto(o,0))}">Google Lens</a></div><p class="kecil">${m?`Dicari dengan kode ${esc(m)}.`:mk?`Kode model tidak ada di judul, jadi dicari dengan nama ${MEREK[mk]} saja.`:"Kode model tidak ada di judul, jadi cari lewat foto dulu."}</p>
 <section id="des" aria-label="Deskripsi"></section>
@@ -471,7 +474,7 @@ function cariAsal(id,akar=document.querySelector("main")){const ada=e=>{if(!e?.i
 // dalam = kartunya ada di dalam detail lain (Rekomendasi serupa); isi = detail yang bergerak, gulir = posisi gulirnya
 function siapkanMorf(asal,buka,dalam=false,isi=$("det"),gulir=$("lap").scrollTop,usai){
  const D=$("lap"),gal=isi.querySelector("#gal"),rel=isi.querySelector("#rel"),C=asal.getBoundingClientRect(),W=isi.getBoundingClientRect(),d={left:0,top:0,width:D.clientWidth,height:innerHeight},G=gal.firstElementChild.getBoundingClientRect();
- const F={left:G.left,top:G.top,width:G.width,height:G.height},lewat=F.top+F.height<=80;if(lewat)F.top+=gulir;
+ const F={left:G.left,top:G.top,width:G.width,height:G.height},lewat=F.top+F.height<=100;if(lewat)F.top+=gulir;
  const f=fotoKartu(asal),A=asal.querySelector(".foto").getBoundingClientRect(),lama=buka?340:300,buang=[],anim=[],i=rel?Math.round(rel.scrollLeft/rel.clientWidth):1;
  const lapis=(e,z,k)=>{e.classList.add("lapis");e.inert=true;e.setAttribute("aria-hidden","true");e.style.zIndex=z;if(k)for(const x of ["left","top","width","height"])e.style[x]=k[x]+"px";D.insertBefore(e,isi);buang.push(e);return e};
  const gerak=(e,h)=>anim.push(e.animate(Array.from({length:25},(_,k)=>{const t=k/24,l=lembut(t);return h(buka?l:1-l,t)}),{duration:lama,easing:"linear",fill:"both"}));
@@ -503,7 +506,7 @@ function tutupLap(id,polos){const D=$("lap");if(polos||HEMAT.matches||!id||!D.an
 const rapikanLap=()=>{MORF=null;$("lap").querySelectorAll(".lapis,[data-lepas]").forEach(e=>e.remove());$("lap").classList.remove("morf","dalam");$("lap").style.pointerEvents="";if($("det"))$("det").style.cssText=""};
 const cobaMorf=(...a)=>{try{return siapkanMorf(...a)}catch(e){console.error(e);rapikanLap();return null}};
 // lepaskan detail lama dari aliran halaman tanpa menggesernya sedikit pun
-function lepasDetail(e){const K=[e,...e.querySelectorAll(".beli,#gal")],a=K.map(x=>x.getBoundingClientRect()),baru=elemen('<div class="w isian" id="det"></div>');e.removeAttribute("id");e.dataset.lepas=1;setTimeout(()=>{if(e.isConnected&&!MORF)rapikanLap()},900);
+function lepasDetail(e){const K=[e,...e.querySelectorAll(".beli,#gal,.atas")],a=K.map(x=>x.getBoundingClientRect()),baru=elemen('<div class="w isian" id="det"></div>');e.removeAttribute("id");e.dataset.lepas=1;setTimeout(()=>{if(e.isConnected&&!MORF)rapikanLap()},900);
  e.style.cssText=`position:fixed;margin:0;left:${a[0].left}px;top:${a[0].top}px;width:${a[0].width}px`;e.inert=true;K.slice(1).forEach((x,i)=>{const b=x.getBoundingClientRect(),d=a[i+1].top-b.top;if(Math.abs(d)>.5)x.style.translate=`0 ${d}px`});e.before(baru);return e}
 
 // ---------- pindah menu: halaman bergeser ke kiri atau kanan ----------
@@ -534,7 +537,7 @@ function rute(){
   lepasKetik();const gulir=$("lap").scrollTop,ganti=terbuka&&lama&&lama!==o.id&&!polos&&!HEMAT.matches&&$("lap").animate?lepasDetail($("det")):null;
   fokus??=document.activeElement;if(aktif&&terbuka)posisi[aktif]=gulir;aktif=o.id;detail(o);if(rasioLot.has(o.id))rasio(rasioLot.get(o.id));$("lap").hidden=false;$("lap").inert=false;tampilDes(o);document.body.classList.add("kunci");
   const f=fotoKartu(asal)||(terbuka&&ASAL?.dataset.id===o.id?fotoKartu(ASAL):null);if(f){rasio(f.naturalWidth/f.naturalHeight);if(!asal&&!terbuka)$("gal").querySelector(".foto").prepend(lukis(f))}
-  rekomendasi(o);$("lap").scrollTop=posisi[o.id]||0;
+  rekomendasi(o);$("lap").scrollTop=posisi[o.id]||0;$("lap").classList.toggle("turun",(posisi[o.id]||0)>240);
   const dari=ganti&&diklik===o.id?cariAsal(o.id,ganti):null,ke=ganti&&!dari?cariAsal(lama,$("det")):null,A=$("det");
   if(dari){ganti.style.zIndex=-1;MORF=cobaMorf(dari,true,true,A,0,()=>ganti.remove())}
   else if(ke){ke.querySelectorAll(".gb").forEach(x=>{x.loading="eager";x.decoding="sync"});A.style.zIndex=-1;MORF=cobaMorf(ke,false,true,ganti,gulir,()=>{ganti.remove();A.style.zIndex=""})}
@@ -584,6 +587,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  else if(b.dataset.d)pilihDes(lot(aktif),b.dataset.d);
  else if(b.dataset.s)kerja(b,()=>salinLink(lot(b.dataset.s)));
  else if(b.dataset.n)pergi(b.dataset.n);
+ else if(b.id==="puncak")$("lap").scrollTo({top:0,behavior:HEMAT.matches?"instant":"smooth"});
  else if(b.id==="balik"){if(masuk)history.back();else pergi(layar)}
  else if(b.classList.contains("segar")){const o=!$("lap").hidden&&lot(location.hash.slice(5));kerja(b,()=>o?langsung(o,true):segarkan(true))}});
 // geser-kembali di iPhone sudah punya gerakannya sendiri, jadi tidak ditambah lagi
@@ -600,6 +604,7 @@ $("ubah").addEventListener("click",bukaFilter);$("naik").addEventListener("click
 $("dlg").addEventListener("close",()=>{if(JSON.stringify(st)!==sebelumFilter&&layar==="cari")scrollTo({top:Math.max(0,$("hasil").getBoundingClientRect().top+scrollY-74),behavior:"instant"});bilah()});
 const bilah=()=>$("bar").classList.toggle("ada",layar==="cari"&&$("hasil").getBoundingClientRect().bottom<90);
 addEventListener("scroll",bilah,{passive:true});
+$("lap").addEventListener("scroll",()=>{if(!MORF)$("lap").classList.toggle("turun",$("lap").scrollTop>240)},{passive:true});
 $("bhs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||st.bhs===b.dataset.v)return;st.bhs=b.dataset.v;bahasa();setelahCat(()=>{cari();if(layar!=="cari")LAYAR[layar]()})});
 const salinLink=o=>salinTeks(link(o),"Link disalin",true);
 async function salinTeks(u,sukses,diam){let ok=false;try{await navigator.clipboard.writeText(u);ok=true}catch{const t=document.createElement("textarea");t.value=u;t.style.cssText="position:fixed;top:0;opacity:0;font-size:16px";document.body.append(t);t.select();try{ok=document.execCommand("copy")}catch{}t.remove()}
