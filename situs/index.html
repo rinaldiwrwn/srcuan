@@ -175,7 +175,7 @@ article.lapis{background:none;box-shadow:none}article.lapis .foto{background:non
   <section id="v-cari">
     <div class="merek" id="merek" role="group" aria-label="Merek, bisa pilih lebih dari satu"></div>
     <div class="btab"><div id="tab" class="luncur" role="group" aria-label="Jenis penjualan"></div><button id="lipat" type="button" aria-expanded="false" aria-controls="panel" aria-label="Pencarian dan saringan"><svg aria-hidden="true"><use href="#lup"/></svg></button></div>
-    <div id="panel"><form class="cari" id="fc"><label><svg><use href="#lup"/></svg><input id="cari" type="search" enterkeyhint="search" placeholder="Cari di judul, misalnya 5606" aria-label="Cari di judul"></label><button id="saring" class="kotak" type="button" aria-label="Semua filter"><svg><use href="#atur"/></svg><span id="nf" hidden></span></button></form>
+    <div id="panel"><form class="cari" id="fc"><label><svg><use href="#lup"/></svg><input id="ketikan" type="search" enterkeyhint="search" placeholder="Cari di judul, misalnya 5606" aria-label="Cari di judul"></label><button id="saring" class="kotak" type="button" aria-label="Semua filter"><svg><use href="#atur"/></svg><span id="nf" hidden></span></button></form>
     <div class="atur"><select id="isi" aria-label="Borongan atau satuan"></select><select id="hari" aria-label="Hari"></select></div></div>
     <div class="jdl" id="hasil"><h2 id="ket" aria-live="polite"></h2><select id="urut" aria-label="Urutan"><option value="dekat">Tutup duluan</option><option value="baru">Baru dipasang</option><option value="murah">Termurah</option><option value="mahal">Termahal</option><option value="bid">Bid terbanyak</option><option value="diskon">Turun harga</option></select></div><p id="ket2" class="kecil" style="margin-bottom:10px"></p><div class="kisi" id="daftar"></div><button id="lagi" type="button" hidden>Tampilkan lagi</button>
     <details><summary>Tentang data ini</summary><ul>
@@ -596,10 +596,10 @@ $("saring").addEventListener("click",bukaFilter);$("pakai").addEventListener("cl
 const gerakDlg=(buka)=>{const D=$("dlg"),hp=innerWidth<700,k=[{transform:hp?"translateY(100%)":"scale(.96)",opacity:hp?1:0},{transform:"none",opacity:1}],w={duration:buka?320:240,easing:AYUN,fill:"forwards"};if(!buka)k.reverse();const a=D.animate(k,w);let b;try{b=D.animate([{opacity:buka?0:1},{opacity:buka?1:0}],{...w,pseudoElement:"::backdrop"})}catch{}return[a,b]};
 function tutupDlg(){const D=$("dlg");if(!D.open||D.tutup)return;if(HEMAT.matches)return D.close();D.tutup=true;const as=gerakDlg(false);as[0].onfinish=()=>{D.close();D.tutup=false;as.forEach(a=>a?.cancel())}}
 $("dlg").addEventListener("cancel",e=>{e.preventDefault();tutupDlg()});
-$("ulang").addEventListener("click",()=>{st={...AWAL,bhs:st.bhs};$("cari").value="";ulangi();tandaiSaringan()});
+$("ulang").addEventListener("click",()=>{st={...AWAL,bhs:st.bhs};$("ketikan").value="";ulangi();tandaiSaringan()});
 $("dlg").addEventListener("click",e=>{if(e.target===$("dlg"))tutupDlg()});
-$("cari").value=st.cari;const ketik=()=>{st.cari=$("cari").value;batas=40;tandaiPilihan();nantiCari()};
-$("cari").addEventListener("input",ketik);$("fc").addEventListener("submit",e=>{e.preventDefault();ketik();$("cari").blur()});
+$("ketikan").value=st.cari;const ketik=()=>{st.cari=$("ketikan").value;batas=40;tandaiPilihan();nantiCari()};
+$("ketikan").addEventListener("input",ketik);$("fc").addEventListener("submit",e=>{e.preventDefault();ketik();$("ketikan").blur()});
 $("fl").addEventListener("submit",e=>{e.preventDefault();cariLink()});
 $("tempel").addEventListener("click",async()=>{try{$("il").value=await navigator.clipboard.readText();cariLink()}catch{$("kl").textContent="Browser tidak mengizinkan tempel otomatis. Tekan lama di kolom link, lalu pilih Tempel.";$("il").focus()}});
 $("hapusr").addEventListener("click",async()=>{if(!await tanya($("hapusr"),"Hapus semua riwayat?","Favorit dan Tersimpan tidak ikut terhapus.","Hapus"))return;riwayat=hasilLink?[hasilLink]:[];tulis(KR,riwayat);for(const i in luar)if(!fav.includes(i)&&!simpan[i]&&i!==hasilLink)delete luar[i];tulis(KL,luar);lembarLink()});
