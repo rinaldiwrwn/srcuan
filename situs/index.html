@@ -2,11 +2,11 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Cari jam</title>
+<title>Sourcing Jam</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Cari jam">
+<meta name="apple-mobile-web-app-title" content="Sourcing Jam">
 <meta name="theme-color" content="#eceff0">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;600&display=swap">
@@ -168,7 +168,7 @@ article.lapis{background:none;box-shadow:none}article.lapis .foto{background:non
 <symbol id="atur" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.500V19l-4-2v-4.500z"/></symbol>
 </defs></svg>
 <header class="w">
-  <div class="atas"><div><h1>Cari jam</h1><p class="kecil" id="info">Memuat listing…</p></div><div class="kanan"><div class="saklar luncur" id="bhs" role="group" aria-label="Bahasa judul"></div><button class="kotak segar an" type="button" aria-label="Perbarui harga"><svg aria-hidden="true"><use href="#segar"/></svg><svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="m4.500 12.500 5 5L20 6.500"/></svg></button></div></div>
+  <div class="atas"><div><h1>Sourcing Jam</h1><p class="kecil" id="info">Memuat listing…</p></div><div class="kanan"><div class="saklar luncur" id="bhs" role="group" aria-label="Bahasa judul"></div><button class="kotak segar an" type="button" aria-label="Perbarui harga"><svg aria-hidden="true"><use href="#segar"/></svg><svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="m4.500 12.500 5 5L20 6.500"/></svg></button></div></div>
 </header>
 <div id="bar"><div class="w"><button id="ubah" type="button"><svg><use href="#atur"/></svg><span><b id="bar1"></b><small id="bar2"></small></span></button><button id="naik" class="kotak" type="button" style="width:48px" aria-label="Kembali ke atas"><svg style="rotate:90deg"><use href="#kiri"/></svg></button></div></div>
 <main class="w">
@@ -512,13 +512,15 @@ function geserMenu(dari,ke,polos){
  const a=jalan(baru,x0+arah*lebar,0);a.onfinish=()=>{if(geserA.includes(a))rapikanMenu()}}
 $("nav").innerHTML='<span class="pl"></span>'+[["cari","lup","Cari"],["favorit","hati","Favorit"],["simpan","simpan","Tersimpan"],["link","rantai","Link"]].map(([k,i,l])=>`<button type="button" data-n="${k}" data-v="${k}">${ic(i)}${l}</button>`).join("");$("nav").style.setProperty("--n",4);
 const rangkaDetail=()=>{$("det").innerHTML=`<div class="atas"><button class="kotak" id="balik" type="button" aria-label="Kembali">${ic("kiri")}</button></div><div class="det rangka" role="status" aria-label="Memuat lot"><div id="gal"><div class="foto"></div></div><div>${[90,70,0,45,60].map(w=>w?`<span class="rk" style="width:${w}%;height:18px"></span>`:"<br>").join("")}</div></div>`};
+// kolom isian hanya aktif kalau disentuh: keyboard tidak muncul sendiri saat halaman dibuka atau saat kembali dari detail
+const lepasKetik=()=>{if(document.activeElement?.matches("input"))document.activeElement.blur()};addEventListener("pageshow",lepasKetik);
 function rute(){
  const h=location.hash.slice(1), o=siap&&h.startsWith("lot-")&&lot(h.slice(4)), polos=geserHP;geserHP=false;if(MORF?.tutup)sembunyi();
  const terbuka=!$("lap").hidden;
  if(!siap&&h.startsWith("lot-")){rangkaDetail();$("lap").hidden=false;document.body.classList.add("kunci")}
  else if(o?.t){
   const lama=aktif,asal=!terbuka&&!polos&&!HEMAT.matches&&$("lap").animate?cariAsal(o.id):null;if(MORF)MORF.bersih();
-  fokus??=document.activeElement;if(aktif&&terbuka)posisi[aktif]=$("lap").scrollTop;aktif=o.id;detail(o);$("lap").hidden=false;$("lap").inert=false;tampilDes(o);document.body.classList.add("kunci");
+  lepasKetik();fokus??=document.activeElement;if(aktif&&terbuka)posisi[aktif]=$("lap").scrollTop;aktif=o.id;detail(o);$("lap").hidden=false;$("lap").inert=false;tampilDes(o);document.body.classList.add("kunci");
   const f=fotoKartu(asal)||(terbuka&&ASAL?.dataset.id===o.id?fotoKartu(ASAL):null);if(f){rasio(f.naturalWidth/f.naturalHeight);if(!asal)$("gal").querySelector(".foto").prepend(lukis(f))}
   rekomendasi(o);$("lap").scrollTop=posisi[o.id]||0;if(asal)MORF=siapkanMorf(asal,true);else if(lama!==o.id&&!HEMAT.matches&&!polos&&$("det").animate)$("det").animate([{opacity:0},{opacity:1}],{duration:220,easing:"ease-out"});
   $("balik").focus({preventScroll:true});fotoLengkap(o);langsung(o);if(!$("daftar").children.length)tenang().then(cari)}
